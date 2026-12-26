@@ -39,7 +39,7 @@ const FAQ = [
         </p>
         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
           <UButton to="/register" label="Create your booking page" trailing-icon="i-lucide-arrow-right" size="xl" class="min-h-12 justify-center px-6" />
-          <UButton to="#how-it-works" label="How it works" color="neutral" variant="subtle" size="xl" class="min-h-12 justify-center px-6" />
+          <UButton to="/#how-it-works" label="How it works" color="neutral" variant="subtle" size="xl" class="min-h-12 justify-center px-6" />
         </div>
         <p class="mt-4 text-sm text-muted">Free to start. No card needed.</p>
       </div>

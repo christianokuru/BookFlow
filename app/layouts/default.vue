@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { me } = useMe()
+useSmoothScroll()
 const year = new Date().getFullYear()
 const links = [
   { label: 'Features', to: '/#features' },

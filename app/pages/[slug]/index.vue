@@ -10,6 +10,7 @@ definePageMeta({
 const slug = String(useRoute().params.slug)
 const { business, isMissing, retry } = await usePublicBusiness(slug)
 useBrandTheme(() => business.value?.brandColor)
+useSmoothScroll()
 
 const { origin } = useRequestURL()
 const pageUrl = `${origin}/${slug}`
