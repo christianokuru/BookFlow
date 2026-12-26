@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * Runs against the production Worker bundle (`pnpm build` first). `tests/e2e/harness/global-setup.ts`
+ * Runs against the production Worker bundle (`npm run build` first). `tests/e2e/harness/global-setup.ts`
  * starts and removes everything the tests need, so there is no `webServer` and no fixed port here.
  */
 export default defineConfig({

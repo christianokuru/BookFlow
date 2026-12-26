@@ -2,10 +2,10 @@
 
 | Suite | Command | Needs |
 |---|---|---|
-| Unit: pure functions | `pnpm test:unit` | nothing |
-| Integration: services and API against real Postgres | `pnpm test:integration` | Postgres |
-| End to end: the built Worker, over HTTP and in a browser | `pnpm build && pnpm test:e2e` | Postgres, Chromium |
-| Unit and integration | `pnpm test` | Postgres |
+| Unit: pure functions | `npm run test:unit` | nothing |
+| Integration: services and API against real Postgres | `npm run test:integration` | Postgres |
+| End to end: the built Worker, over HTTP and in a browser | `npm run build && npm run test:e2e` | Postgres, Chromium |
+| Unit and integration | `npm test` | Postgres |
 
 ## Setup
 
@@ -13,7 +13,7 @@ Postgres 17 with `btree_gist` available, on port 5433 by default. The concurrenc
 
 ```bash
 docker run -d --name bookflow-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17 -c max_connections=300
-pnpm exec playwright install chromium
+npx playwright install chromium
 ```
 
 For another server, set `TEST_DATABASE_URL` to an account that may create databases. Runs create their own databases and drop them afterwards; existing ones are not touched.
@@ -34,12 +34,12 @@ Each test file gets a private copy of a migrated template database, so files run
 ```bash
 npx playwright test --project ui             # one part
 npx playwright test --ui                     # step through
-E2E_WORKER_LOG=worker.log pnpm test:e2e      # keep the Worker's output
+E2E_WORKER_LOG=worker.log npm run test:e2e      # keep the Worker's output
 ```
 
 Good to know:
 
-- The tests use the bundle that is there. Run `pnpm build` after changing code.
+- The tests use the bundle that is there. Run `npm run build` after changing code.
 - Each test uses its own IP address and business, because rate limits and plan limits are real. Locally the Worker accepts `cf-connecting-ip` from the client; on Cloudflare it cannot be set.
 - **Every browser test fails on a console error**, including CSP violations. A test that provokes a failed request says so with `problems.allowStatus(409)`.
 - Open pages with `visit()`, which waits until the page responds to clicks.

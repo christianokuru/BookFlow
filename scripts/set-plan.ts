@@ -1,13 +1,13 @@
 /**
  * Operator tool: activates a plan after a payment has been confirmed outside BookFlow.
  *
- *   DATABASE_URL=… pnpm plan:set <slug> <plan> --months 1 --reference <bank reference>
- *   DATABASE_URL=… pnpm plan:set <slug> free
+ *   DATABASE_URL=… npm run plan:set -- <slug> <plan> --months 1 --reference <bank reference>
+ *   DATABASE_URL=… npm run plan:set -- <slug> free
  */
 import { parseArgs } from 'node:util'
 import pg from 'pg'
 
-const USAGE = 'Usage: pnpm plan:set <slug> <free|starter|professional|business> [--months 1] --reference <bank reference>'
+const USAGE = 'Usage: npm run plan:set -- <slug> <free|starter|professional|business> [--months 1] --reference <bank reference>'
 
 class UsageError extends Error {}
 
@@ -15,7 +15,7 @@ function readOptions() {
   let parsed
   try {
     parsed = parseArgs({
-      // pnpm forwards a literal `--` when one is used to separate arguments.
+      // Some package managers forward the `--` that separates arguments.
       args: process.argv.slice(2).filter(arg => arg !== '--'),
       allowPositionals: true,
       options: { months: { type: 'string', default: '1' }, reference: { type: 'string' } }

@@ -46,7 +46,7 @@ The cancellation reason is only shown to the business. The customer's manage lin
 
 Reminders cover confirmed bookings starting within `reminderHoursBefore` (0 turns them off) that were created at least an hour ago. The key `reminder:<bookingId>:<start>` makes them unique per start time, so a moved booking is reminded again.
 
-Run it by hand: `pnpm preview`, then `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`.
+Run it by hand: `npm run preview`, then `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`.
 
 ## Delivery status webhook
 

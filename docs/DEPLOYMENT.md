@@ -7,7 +7,7 @@ You need a Cloudflare account on the **Workers Paid** plan (password hashing exc
 Copy the **direct** (unpooled) connection string from Neon, then:
 
 ```bash
-DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require" pnpm db:migrate
+DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require" npm run db:migrate
 ```
 
 ## 2. Hyperdrive
@@ -41,7 +41,7 @@ The last two switch on online payments. Start with test keys and follow [Switchi
 ## 5. Deploy
 
 ```bash
-pnpm run deploy
+npm run deploy
 ```
 
 ## 6. Check
@@ -65,7 +65,7 @@ Local development uses `.env` and a local Postgres. For staging, use a Neon bran
 | `HYPERDRIVE` | binding | production | Database connection |
 | `PUBLIC_RATE_LIMITER` | binding | recommended | Edge limit for public reads |
 | `DATABASE_URL` | local, migrations | local | Direct Postgres URL |
-| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | local | for `pnpm preview` | Stands in for Hyperdrive |
+| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | local | for `npm run preview` | Stands in for Hyperdrive |
 | `APP_URL` | var | yes | Public origin; used for links, cookies and the CSRF check |
 | `BETTER_AUTH_SECRET` | secret | yes | Signs sessions and auth tokens |
 | `BOOKING_LINK_SECRET` | secret | yes | Signs customer booking links |

@@ -84,13 +84,13 @@ Known, accepted for now, and worth revisiting as the product grows:
 - **Request bodies are read into memory before any check runs**, up to the limit of your Cloudflare plan. Add a WAF rule that blocks large bodies.
 - **`style-src` allows inline styles**, which Nuxt UI needs. Scripts do not have this exception.
 - **Personal data is kept until it is deleted by hand.** There is no self-service export or erasure. Check what privacy law requires of you (NDPA, GDPR).
-- **Dependencies**: `pnpm audit --prod` still lists three moderate advisories.
+- **Dependencies**: `npm audit --omit=dev` still lists moderate advisories.
 - **Operators are trusted.** Whoever holds the database URL or Cloudflare access can read and change everything. Use separate accounts with two-factor sign-in.
 - **No external penetration test** has been done.
 
 ## Dependencies
 
-CI fails on high advisories (`pnpm audit --prod --audit-level high`). Read a finding's path before reacting: part of Nuxt's tree runs only while building and is not in the Worker. Remove an entry from `pnpm.overrides` in `package.json` once the packages above it ask for a fixed version themselves.
+CI fails on high advisories (`npm audit --omit=dev --audit-level=high`). Read a finding's path before reacting: part of Nuxt's tree runs only while building and is not in the Worker. Remove an entry from `overrides` in `package.json` once the packages above it ask for a fixed version themselves.
 
 ## Operating securely
 

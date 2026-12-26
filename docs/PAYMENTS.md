@@ -48,7 +48,7 @@ WHERE s.requested_plan_id IS NOT NULL ORDER BY s.requested_at;
 After the transfer has arrived in your account:
 
 ```bash
-DATABASE_URL="<direct Neon URL>" pnpm plan:set ada-beauty starter --months 1 --reference TRF-20260311-001
+DATABASE_URL="<direct Neon URL>" npm run plan:set -- ada-beauty starter --months 1 --reference TRF-20260311-001
 ```
 
 This sets the plan and period, clears the request and records a paid invoice at the list price, in one transaction.
@@ -56,7 +56,7 @@ This sets the plan and period, clears the request and records a paid invoice at 
 - Renewing the same plan early adds to the time already paid for.
 - Changing plan this way starts a new period immediately. Unlike an online payment, it does not credit unused time.
 - A reference can be used once per business, so running the command twice does not extend twice.
-- `pnpm plan:set <slug> free` ends a paid plan immediately. No invoice is written.
+- `npm run plan:set -- <slug> free` ends a paid plan immediately. No invoice is written.
 
 ## Online checkout
 

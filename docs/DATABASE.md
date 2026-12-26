@@ -63,8 +63,8 @@ Considered and left out of the MVP. Hyperdrive pools connections in transaction 
 ## Migrations
 
 ```bash
-pnpm db:generate            # after editing the schema
-DATABASE_URL=… pnpm db:migrate
+npm run db:generate            # after editing the schema
+DATABASE_URL=… npm run db:migrate
 ```
 
 Use Neon's **direct** (unpooled) URL. Migrations never go through Hyperdrive. `0001_constraints_and_seed.sql` holds what Drizzle cannot express (exclusion constraint, trigger, column-level `SET NULL`) and the plan catalogue.

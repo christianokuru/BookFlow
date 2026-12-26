@@ -16,7 +16,7 @@ async function freePort(): Promise<number> {
 
 /** Runs the built Worker in workerd through `wrangler dev`, configured entirely from here. */
 export async function startWorker(options: { databaseUrl: string, vars: Record<string, string> }) {
-  if (!existsSync('.output/server/index.mjs')) throw new Error('No Worker bundle found. Run `pnpm build` first.')
+  if (!existsSync('.output/server/index.mjs')) throw new Error('No Worker bundle found. Run `npm run build` first.')
   const [port, inspectorPort] = [await freePort(), await freePort()]
   const url = `http://localhost:${port}`
   const temp = mkdtempSync(join(tmpdir(), 'bookflow-e2e-'))
@@ -25,7 +25,7 @@ export async function startWorker(options: { databaseUrl: string, vars: Record<s
 
   const vars = { APP_URL: url, ...options.vars }
   const child = spawn(process.execPath, [
-    // Not through npx or pnpm: signals must reach wrangler itself, which then stops workerd.
+    // Not through npx or npm: signals must reach wrangler itself, which then stops workerd.
     'node_modules/wrangler/bin/wrangler.js', 'dev',
     '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', String(inspectorPort),
     '--test-scheduled', '--show-interactive-dev-session=false',

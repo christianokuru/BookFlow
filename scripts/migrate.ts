@@ -1,4 +1,4 @@
-/** Applies pending migrations over a direct Postgres connection. Usage: DATABASE_URL=... pnpm db:migrate */
+/** Applies pending migrations over a direct Postgres connection. Usage: DATABASE_URL=... npm run db:migrate */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import pg from 'pg'

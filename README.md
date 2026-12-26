@@ -6,32 +6,32 @@ Online booking for appointment-based businesses: makeup artists, barbers, photog
 
 ## Run it locally
 
-Needs Node 22.12+, pnpm and PostgreSQL 14+ with the `btree_gist` extension.
+Needs Node 22.12+ (with npm) and PostgreSQL 14+ with the `btree_gist` extension.
 
 ```bash
-pnpm install
+npm install
 cp .env.example .env        # set DATABASE_URL to a local database
-pnpm db:migrate
-pnpm db:seed                # optional demo business, local databases only
-pnpm dev
+npm run db:migrate
+npm run db:seed                # optional demo business, local databases only
+npm run dev
 ```
 
 The seed creates `demo@bookflow.test` / `demo-password-1` and the page `/ada-beauty`. Without a Resend key, emails (including the verification link) are printed in the terminal.
 
-`pnpm db:migrate` and `pnpm db:seed` read `DATABASE_URL` from the shell: `export $(grep ^DATABASE_URL .env)`.
+`npm run db:migrate` and `npm run db:seed` read `DATABASE_URL` from the shell: `export $(grep ^DATABASE_URL .env)`.
 
-To run the production build in the real Workers runtime, copy the app and email variables into `.dev.vars`, export `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, then `pnpm build && pnpm preview`.
+To run the production build in the real Workers runtime, copy the app and email variables into `.dev.vars`, export `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, then `npm run build && npm run preview`.
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `pnpm lint` / `pnpm typecheck` | Static checks |
-| `pnpm test:unit` / `pnpm test:integration` | Vitest; integration needs Postgres on `localhost:5433` or `TEST_DATABASE_URL` |
-| `pnpm build && pnpm test:e2e` | Playwright against the built Worker |
-| `pnpm db:generate` / `pnpm db:migrate` | Create / apply migrations |
-| `pnpm plan:set <slug> <plan> --months 1 --reference <ref>` | Activate a plan after a bank transfer |
-| `pnpm run deploy` | Build and deploy |
+| `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run test:unit` / `npm run test:integration` | Vitest; integration needs Postgres on `localhost:5433` or `TEST_DATABASE_URL` |
+| `npm run build && npm run test:e2e` | Playwright against the built Worker |
+| `npm run db:generate` / `npm run db:migrate` | Create / apply migrations |
+| `npm run plan:set -- <slug> <plan> --months 1 --reference <ref>` | Activate a plan after a bank transfer |
+| `npm run deploy` | Build and deploy |
 
 ## Documentation
 
