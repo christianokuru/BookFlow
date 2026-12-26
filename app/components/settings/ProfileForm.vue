@@ -73,7 +73,7 @@ const removeLogo = () => setLogo($fetch<{ logoUrl: string | null }>(`${api.value
           </UFormField>
           <SettingsSlugField v-model="state.slug" :current="business!.slug" class="sm:col-span-2" />
           <UFormField label="Description" name="description" hint="Optional" class="sm:col-span-2">
-            <UTextarea v-model="state.description" :rows="3" autoresize :maxrows="8" />
+            <UTextarea v-model.nullable="state.description" :rows="3" autoresize :maxrows="8" />
           </UFormField>
         </div>
       </AppPanel>
@@ -84,13 +84,13 @@ const removeLogo = () => setLogo($fetch<{ logoUrl: string | null }>(`${api.value
             <UInput v-model="state.email" type="email" inputmode="email" autocomplete="email" />
           </UFormField>
           <UFormField label="Phone" name="phone" hint="Optional">
-            <UInput v-model="state.phone" type="tel" inputmode="tel" autocomplete="tel" />
+            <UInput v-model.nullable="state.phone" type="tel" inputmode="tel" autocomplete="tel" />
           </UFormField>
           <UFormField label="Address" name="address" hint="Optional">
-            <UInput v-model="state.address" autocomplete="street-address" />
+            <UInput v-model.nullable="state.address" autocomplete="street-address" />
           </UFormField>
           <UFormField label="City" name="city" hint="Optional">
-            <UInput v-model="state.city" autocomplete="address-level2" />
+            <UInput v-model.nullable="state.city" autocomplete="address-level2" />
           </UFormField>
         </div>
       </AppPanel>

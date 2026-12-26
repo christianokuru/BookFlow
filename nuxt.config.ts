@@ -3,7 +3,6 @@ import pwaOptions from './app/theme/pwa'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
-  future: { compatibilityVersion: 4 },
   buildDir: process.env.NUXT_BUILD_DIR || '.nuxt',
   modules: ['@nuxt/ui', '@nuxt/eslint', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
@@ -48,7 +47,6 @@ export default defineNuxtConfig({
     preset: 'cloudflare_module',
     cloudflare: { deployConfig: false, nodeCompat: true },
     alias: { 'pg-native': fileURLToPath(new URL('./server/shims/pg-native.ts', import.meta.url)) },
-    // @ts-expect-error Nuxt's config type omits Nitro's `tasks` flag.
     experimental: { tasks: true },
     scheduledTasks: { '*/5 * * * *': ['notifications:dispatch'] },
     esbuild: { options: { target: 'es2022' } }

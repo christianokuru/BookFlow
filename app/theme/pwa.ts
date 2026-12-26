@@ -1,11 +1,11 @@
-import type { ModuleOptions } from '@vite-pwa/nuxt'
+import { definePwaConfig } from '@vite-pwa/nuxt'
 
 /**
  * Only the static shell is cached. API responses and HTML are never stored by
  * the service worker: they are tenant-specific and availability must be fresh.
  */
-export default function pwaOptions(): ModuleOptions {
-  return {
+export default function pwaOptions() {
+  return definePwaConfig({
     registerType: 'autoUpdate',
     manifest: {
       name: 'BookFlow',
@@ -22,12 +22,12 @@ export default function pwaOptions(): ModuleOptions {
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     },
-    workbox: {
+    generateSW: {
       globPatterns: ['**/*.{js,css,woff2,svg,png}'],
       navigateFallback: undefined,
       runtimeCaching: []
     },
     client: { installPrompt: true },
     devOptions: { enabled: false }
-  }
+  })
 }

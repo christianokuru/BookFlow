@@ -2,7 +2,7 @@ const DIALOG = '[role="dialog"], [role="alertdialog"]'
 
 /**
  * Returns keyboard focus to where it was when a dialog closes (WCAG 2.4.3).
- * Nuxt UI 3 cancels Reka's own focus return in Modal, Slideover and Drawer.
+ * Nuxt UI cancels Reka's own focus return in Modal, Slideover and Drawer.
  */
 export default defineNuxtPlugin(() => {
   let lastFocused: HTMLElement | null = null

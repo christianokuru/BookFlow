@@ -27,16 +27,16 @@
     "plan:set": "node --experimental-strip-types scripts/set-plan.ts"
   },
   "dependencies": {
-    "@nuxt/ui": "3.3.7",
-    "@vite-pwa/nuxt": "1.1.1",
+    "@nuxt/ui": "4.13.3",
+    "@vite-pwa/nuxt": "2.0.5",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "luxon": "^3.7.2",
-    "nuxt": "3.21.11",
+    "nuxt": "4.7.1",
     "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.48",
-    "vue-router": "^4.6.5",
+    "vue-router": "^5.5.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -91,10 +91,10 @@ async function save(input: z.output<typeof recordPaymentInput>) {
           </UFormField>
         </div>
         <UFormField label="Reference" name="reference" hint="Optional" help="Such as a bank transfer or POS reference.">
-          <UInput v-model="state.reference" autocomplete="off" />
+          <UInput v-model.nullable="state.reference" autocomplete="off" />
         </UFormField>
         <UFormField label="Note" name="note" hint="Optional">
-          <UTextarea v-model="state.note" :rows="2" />
+          <UTextarea v-model.nullable="state.note" :rows="2" />
         </UFormField>
       </UForm>
     </template>

@@ -71,7 +71,7 @@ async function save(body: z.output<typeof serviceInput>) {
           <UInput v-model="state.name" placeholder="Bridal makeup" />
         </UFormField>
         <UFormField label="Description" name="description" hint="Optional">
-          <UTextarea v-model="state.description" :rows="3" autoresize :maxrows="8" />
+          <UTextarea v-model.nullable="state.description" :rows="3" autoresize :maxrows="8" />
         </UFormField>
         <UFormField label="Photo" name="imageAssetId" hint="Optional">
           <SettingsImageUpload :image-url="imageUrl" label="Service photo" :max-size="1200" placeholder-icon="i-lucide-image" :upload="uploadImage" :remove="removeImage" />

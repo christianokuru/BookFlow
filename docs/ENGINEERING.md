@@ -24,4 +24,4 @@ tests               unit (pure), integration (real Postgres), e2e (Playwright ag
 - Money: integer minor units. Time: store instants, compute in the business timezone (Luxon on the server).
 - Workers only: no Node-only packages, no module-level sockets or request state.
 - Server code imports with relative paths and `import type` for types, so Vitest can load it without Nuxt.
-- UI: Nuxt UI 3 components plus Tailwind; theme tokens (`text-muted`, `bg-elevated`, `border-default`) instead of raw colours; `.glass` for panels.
+- UI: Nuxt UI 4 components plus Tailwind; theme tokens (`text-muted`, `bg-elevated`, `border-default`) instead of raw colours; `.glass` for panels.

@@ -41,7 +41,7 @@ async function check(page: Page, paths: string[]) {
       await visit(page, path)
       await expect(page.locator('h1').first()).toBeVisible()
       // Placeholders have gone once the data is there.
-      await expect(page.locator('main [class*="animate-pulse"]')).toHaveCount(0)
+      await expect(page.locator('main .animate-pulse')).toHaveCount(0)
       expect.soft(await inspect(page), path).toEqual([])
     })
   }

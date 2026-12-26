@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-Browser (Nuxt 3 PWA, Nuxt UI 3)
+Browser (Nuxt 4 PWA, Nuxt UI 4)
    │  same-origin JSON, HttpOnly session cookie
 Cloudflare Worker (Nitro)
    ├─ middleware/security   headers, Origin check
@@ -19,7 +19,7 @@ A single Worker serves pages, API and cron. There are no queues, buckets or extr
 
 | Decision | Why | Trade-off |
 |---|---|---|
-| **Nuxt 3 with Nuxt UI 3.3** | The brief mandates Nuxt 3. Nuxt UI 4 declares `nuxt >= 4.1` and refuses to load on 3.x. | Nuxt 3 is past end of life. `compatibilityVersion: 4` is on, so the app already uses the Nuxt 4 layout and the upgrade is mostly dependency bumps. Plan it soon. |
+| **Nuxt 4 with Nuxt UI 4** | The supported release line, with the `app/` directory and current security fixes. | Nitro 2 stays the server engine; Nitro 3 is a later, separate move. |
 | **`pg` + Drizzle over Hyperdrive** | Cloudflare's recommended driver; Drizzle gives typed SQL and plain migrations. | A small pool is opened per request, because Workers sockets cannot outlive a request. Hyperdrive keeps that cheap. |
 | **Hyperdrive caching disabled** | The default 60 s read cache would serve revoked sessions, old permissions and taken slots. | Every read reaches Neon. |
 | **Exclusion constraint for double booking** | Correct under any concurrency, for every code path. | Postgres-specific, which is fine here. |
