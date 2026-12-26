@@ -1,4 +1,9 @@
+import { randomUUID } from 'node:crypto'
+import type { EmailTemplate } from '../../../shared/utils/constants'
+import { emailNotifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
+import { sendEmail, type EmailMessage, type SendResult } from './resend'
+import { buildAuthEmail, buildInvitationEmail } from './templates/account'
 
 export interface AuthEmail {
   template: 'verify_email' | 'reset_password'
@@ -8,5 +13,54 @@ export interface AuthEmail {
   url: string
 }
 
-/** Placeholder until the notifications module lands. */
-export async function sendAuthEmail(_ctx: AppContext, _email: AuthEmail): Promise<void> {}
+export interface InvitationEmail {
+  businessId: string
+  to: string
+  businessName: string
+  inviterName: string
+  role: 'admin' | 'staff'
+  /** Contains the raw invitation token: same rules as `AuthEmail.url`. */
+  url: string
+}
+
+const RETRY_DELAYS_MS = [300, 1200]
+/** Three tries must fit in the 30 seconds a Worker gets after responding. */
+const TRY_TIMEOUT_MS = 8_000
+
+export async function sendAuthEmail(ctx: AppContext, email: AuthEmail): Promise<void> {
+  return sendInline(ctx, email.template, null, buildAuthEmail(ctx.env, email))
+}
+
+export async function sendInvitationEmail(ctx: AppContext, input: InvitationEmail): Promise<void> {
+  return sendInline(ctx, 'member_invitation', input.businessId, buildInvitationEmail(ctx.env, input))
+}
+
+/**
+ * These emails carry secrets, so they bypass the outbox: sent straight away, retried briefly,
+ * and recorded without their content. The user can always request a new one.
+ */
+async function sendInline(ctx: AppContext, template: EmailTemplate, businessId: string | null, message: EmailMessage): Promise<void> {
+  const id = randomUUID()
+  const dedupeKey = `${template}:${id}`
+  let result: SendResult
+  let attempts = 0
+  do {
+    if (attempts > 0) await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS_MS[attempts - 1]))
+    result = await sendEmail(ctx.env, message, { idempotencyKey: dedupeKey, notificationId: id, timeoutMs: TRY_TIMEOUT_MS })
+    attempts++
+  } while (result.outcome === 'retry' && attempts <= RETRY_DELAYS_MS.length)
+
+  if (result.outcome !== 'sent' && result.error) console.error(`[email] ${template} not sent:`, result.error)
+  await ctx.db.insert(emailNotifications).values({
+    id,
+    businessId,
+    template,
+    recipient: message.to,
+    dedupeKey,
+    attempts,
+    status: result.outcome === 'retry' ? 'failed' : result.outcome,
+    ...(result.outcome === 'sent'
+      ? { providerMessageId: result.messageId, sentAt: new Date() }
+      : { lastError: result.error })
+  })
+}

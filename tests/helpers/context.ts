@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import { inject } from 'vitest'
 import { createDb } from '../../server/db/client'
 import * as s from '../../server/db/schema'
 import type { AppContext } from '../../server/lib/context'
 
 /** Service-level context against the throwaway database. Call `flush()` to await deferred work. */
 export function createTestContext(envOverrides: Partial<AppContext['env']> = {}) {
-  const { db, close } = createDb(inject('databaseUrl'), 20)
+  const databaseUrl = process.env.TEST_FILE_DATABASE_URL!
+  const { db, close } = createDb(databaseUrl, 20)
   const pending: Promise<unknown>[] = []
   const ctx: AppContext = {
     db,
     env: {
-      databaseUrl: inject('databaseUrl'),
+      databaseUrl,
       appUrl: 'http://localhost:3000',
       authSecret: 'test-auth-secret-test-auth-secret-32',
       bookingLinkSecret: 'test-link-secret-test-link-secret-32',

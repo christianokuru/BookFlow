@@ -14,6 +14,7 @@ export default defineConfig({
           name: 'integration',
           include: ['tests/integration/**/*.test.ts'],
           globalSetup: ['tests/helpers/global-setup.ts'],
+          setupFiles: ['tests/helpers/file-setup.ts'],
           testTimeout: 30_000,
           hookTimeout: 60_000
         }

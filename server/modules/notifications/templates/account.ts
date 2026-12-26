@@ -1,0 +1,47 @@
+import type { AppEnv } from '../../../lib/env'
+import type { AuthEmail, InvitationEmail } from '../auth-email'
+import type { EmailMessage } from '../resend'
+import { greeting, renderEmail, singleLine, type EmailContent } from './layout'
+
+const brand = { name: 'BookFlow' }
+
+function compose(env: AppEnv, to: string, subject: string, content: Omit<EmailContent, 'brand'>): EmailMessage {
+  const line = singleLine(subject)
+  return { from: env.emailFrom, to, subject: line, link: content.button.url, ...renderEmail({ brand, ...content }, line) }
+}
+
+/** The expiry times mirror server/lib/auth.ts. */
+export function buildAuthEmail(env: AppEnv, { template, to, name, url }: AuthEmail): EmailMessage {
+  if (template === 'verify_email') {
+    return compose(env, to, 'Confirm your email address', {
+      preview: 'One click and your BookFlow account is ready.',
+      heading: 'Confirm your email address',
+      paragraphs: [greeting(name), 'Confirm this address to finish setting up your BookFlow account. The link works for 24 hours.'],
+      button: { label: 'Confirm email', url },
+      footer: 'If you did not create a BookFlow account, you can ignore this email.'
+    })
+  }
+  return compose(env, to, 'Reset your password', {
+    preview: 'Choose a new password for your BookFlow account.',
+    heading: 'Reset your password',
+    paragraphs: [
+      greeting(name),
+      'Someone asked to reset the password of your BookFlow account. The link works once, for 1 hour. Setting a new password signs you out on all devices.'
+    ],
+    button: { label: 'Choose a new password', url },
+    footer: 'If this was not you, ignore this email. Your password stays the same.'
+  })
+}
+
+export function buildInvitationEmail(env: AppEnv, input: InvitationEmail): EmailMessage {
+  const access = input.role === 'admin'
+    ? 'As an admin you can manage bookings, services, customers and payments.'
+    : 'As a staff member you can manage bookings and customers.'
+  return compose(env, input.to, `Join ${input.businessName} on BookFlow`, {
+    preview: `${input.inviterName} invited you to the ${input.businessName} team.`,
+    heading: `Join ${input.businessName}`,
+    paragraphs: [`${input.inviterName} invited you to the ${input.businessName} team on BookFlow. ${access}`, `Accept the invitation with this email address: ${input.to}`],
+    button: { label: 'Accept invitation', url: input.url },
+    footer: 'If you were not expecting this invitation, you can ignore this email.'
+  })
+}

@@ -2,13 +2,22 @@ import { z } from 'zod'
 import { BOOKING_STATUSES } from '../utils/constants'
 import { email, instant, localDate, optionalEmail, optionalPhone, optionalText, pagination, phone, uuid } from './common'
 
-export const availabilityQuery = z.object({
-  serviceId: uuid,
-  staffId: uuid.optional(),
+const dateRange = {
   /** Local dates in the business timezone, inclusive, at most 42 days apart. */
   from: localDate,
   to: localDate
-}).refine(v => v.from <= v.to && (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 <= 42, { path: ['to'], message: 'Choose a range of up to 42 days.' })
+}
+const withinSixWeeks = [
+  (v: { from: string, to: string }) => v.from <= v.to && (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 <= 42,
+  { path: ['to'] as PropertyKey[], message: 'Choose a range of up to 42 days.' }
+] as const
+
+export const dateRangeQuery = z.object(dateRange).refine(...withinSixWeeks)
+export const availabilityQuery = z.object({ ...dateRange, serviceId: uuid, staffId: uuid.optional() }).refine(...withinSixWeeks)
+/** With `bookingId`, slots are computed for moving that booking: its own time counts as free. */
+export const dashboardAvailabilityQuery = z.object({
+  ...dateRange, serviceId: uuid.optional(), staffId: uuid.optional(), bookingId: uuid.optional()
+}).refine(...withinSixWeeks).refine(v => v.serviceId || v.bookingId, { path: ['serviceId'], message: 'Choose a service.' })
 
 export const publicBookingInput = z.object({
   serviceId: uuid,

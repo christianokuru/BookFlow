@@ -1,0 +1,27 @@
+import { lt, sql } from 'drizzle-orm'
+import { requestLimits } from '../../db/schema'
+import type { AppContext } from '../../lib/context'
+import { dispatchEmails } from './dispatch'
+import { queueDueReminders } from './outbox'
+
+export type CycleResult = Record<'reminders' | 'emails' | 'cleanup', unknown>
+
+/** Everything the cron runs. Steps are independent: one failing must not hold back the others. */
+export async function runNotificationCycle(ctx: AppContext): Promise<CycleResult> {
+  const step = async (name: string, run: () => Promise<unknown>) => {
+    try {
+      return await run()
+    } catch (error) {
+      console.error(`[cron] ${name} failed`, error)
+      return 'failed'
+    }
+  }
+  return {
+    reminders: await step('reminders', () => queueDueReminders(ctx.db)),
+    emails: await step('emails', () => dispatchEmails(ctx, { limit: 200 })),
+    cleanup: await step('cleanup', async () => {
+      const { rowCount } = await ctx.db.delete(requestLimits).where(lt(requestLimits.resetAt, sql`now()`))
+      return rowCount
+    })
+  }
+}

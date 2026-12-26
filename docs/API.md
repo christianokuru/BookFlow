@@ -52,7 +52,7 @@ shapes are the interfaces in `shared/types/api.ts`. Those two folders are the co
 | GET | `/bookings/:id` | bookings:read | | `BookingDetailDto` |
 | POST | `/bookings/:id/status` | bookings:write | `changeStatusInput` | `BookingDetailDto` |
 | POST | `/bookings/:id/reschedule` | bookings:write | `rescheduleInput` | `BookingDetailDto` |
-| GET | `/availability` | bookings:read | `availabilityQuery` (ignores minimum notice) | `AvailabilityDto` |
+| GET | `/availability` | bookings:read | `dashboardAvailabilityQuery` (ignores minimum notice; `bookingId` gives slots for moving that booking) | `AvailabilityDto` |
 
 ## Customers — prefix `/api/businesses/:businessId`
 
@@ -88,7 +88,7 @@ Booking history for a customer is `/bookings?customerId=`.
 | GET | `/api/public/:slug/availability` | `availabilityQuery` | `AvailabilityDto` |
 | POST | `/api/public/:slug/bookings` | `publicBookingInput` | `CreatedBookingDto` (201) |
 | GET | `/api/public/bookings/:token` | signed link | `PublicBookingDto` |
-| GET | `/api/public/bookings/:token/availability` | `from`, `to` | `AvailabilityDto` |
+| GET | `/api/public/bookings/:token/availability` | `dateRangeQuery` | `AvailabilityDto` |
 | POST | `/api/public/bookings/:token/cancel` | `cancelInput` | `PublicBookingDto` |
 | POST | `/api/public/bookings/:token/reschedule` | `customerRescheduleInput` | `PublicBookingDto` |
 | GET | `/media/:id` | | image, immutable cache |

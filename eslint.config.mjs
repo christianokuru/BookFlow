@@ -6,4 +6,7 @@ export default withNuxt({
     'vue/html-self-closing': 'off',
     'no-console': ['error', { allow: ['warn', 'error', 'info'] }]
   }
-}).prepend({ ignores: ['.nuxt*/**', '.output*/**', 'public/**', 'server/db/migrations/**'] })
+}).append({
+  // The Nuxt preset ignores every folder named "public", which would skip our public API.
+  ignores: ['.nuxt*/**', '.output*/**', 'server/db/migrations/**', '!**/public', '!server/api/public/**', '!app/components/public/**', 'public/**']
+})

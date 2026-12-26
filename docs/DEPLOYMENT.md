@@ -1,0 +1,70 @@
+# Deployment (Cloudflare Workers + Neon + Resend)
+
+You need a Cloudflare account on the **Workers Paid** plan (password hashing exceeds the free plan's 10 ms CPU limit), a Neon project and a Resend account.
+
+## 1. Database
+
+Copy the **direct** (unpooled) connection string from Neon, then:
+
+```bash
+DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require" pnpm db:migrate
+```
+
+## 2. Hyperdrive
+
+```bash
+npx wrangler login
+npx wrangler hyperdrive create bookflow --connection-string="<direct Neon URL>" --caching-disabled
+```
+
+Put the returned id in `wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`. Keep `--caching-disabled`: the default 60-second cache would serve revoked sessions and taken time slots.
+
+## 3. Resend
+
+Verify your sending domain (SPF, DKIM, and add DMARC). Create a sending-only API key. Add a webhook to `https://<your-domain>/api/webhooks/resend` for the delivered, bounced, complained and failed events, and copy its signing secret.
+
+## 4. Configuration
+
+In `wrangler.jsonc`, set `APP_URL` to the exact public origin and `EMAIL_FROM` to an address on the verified domain. Then:
+
+```bash
+openssl rand -base64 32 | npx wrangler secret put BETTER_AUTH_SECRET
+openssl rand -base64 32 | npx wrangler secret put BOOKING_LINK_SECRET
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put RESEND_WEBHOOK_SECRET
+```
+
+## 5. Deploy
+
+```bash
+pnpm run deploy
+```
+
+## 6. Check
+
+- Register, follow the emailed link, finish onboarding, and book yourself from a phone.
+- Cloudflare dashboard → Workers → bookflow → Triggers shows the `*/5 * * * *` cron.
+- For a custom domain, add it under Domains & Routes and update `APP_URL` first: the CSRF check and cookies depend on it.
+
+## Environments
+
+Local development uses `.env` and a local Postgres. For staging, use a Neon branch with its own Hyperdrive config and an `env.staging` block in `wrangler.jsonc`; never point staging at the production branch.
+
+## Rollback
+
+`npx wrangler rollback` restores the previous Worker. Migrations are forward-only, so keep them backwards compatible with the running version. Neon's point-in-time restore covers data mistakes.
+
+## Environment variables
+
+| Name | Where | Required | Purpose |
+|---|---|---|---|
+| `HYPERDRIVE` | binding | production | Database connection |
+| `PUBLIC_RATE_LIMITER` | binding | recommended | Edge limit for public reads |
+| `DATABASE_URL` | local, migrations | local | Direct Postgres URL |
+| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | local | for `pnpm preview` | Stands in for Hyperdrive |
+| `APP_URL` | var | yes | Public origin; used for links, cookies and the CSRF check |
+| `BETTER_AUTH_SECRET` | secret | yes | Signs sessions and auth tokens |
+| `BOOKING_LINK_SECRET` | secret | yes | Signs customer booking links |
+| `EMAIL_FROM` | var | yes | Sender on a verified Resend domain |
+| `RESEND_API_KEY` | secret | yes | Without it emails are marked skipped, and nobody can verify an account |
+| `RESEND_WEBHOOK_SECRET` | secret | recommended | Verifies delivery webhooks |
