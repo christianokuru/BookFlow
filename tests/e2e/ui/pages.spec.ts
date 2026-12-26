@@ -53,6 +53,7 @@ for (const width of [360, 1280]) {
 
     test('public pages', async ({ page, request, newRequest }) => {
       const owner = await createOwner(request, { description: 'Includes lashes.', depositMinor: 1_000_000 })
+      await body(await request.put(`${owner.base}/payout-account`, { data: { bankCode: '058', accountNumber: '0123456789' } }))
       const { token } = await body(await (await newRequest()).post(`/api/public/${owner.slug}/bookings`, {
         data: bookingInput(owner.serviceId, 9, `${unique('customer')}@example.test`)
       }), 201)
@@ -74,7 +75,7 @@ for (const width of [360, 1280]) {
       await check(page, [
         '', '/calendar', '/bookings', `/bookings/${booking.id}`, '/customers', `/customers/${booking.customer.id}`, '/services', '/payments',
         `/payments/${booking.payment.id}`, '/analytics', '/team', '/settings', '/settings/booking', '/settings/hours', '/settings/time-off',
-        '/settings/emails', '/billing'
+        '/settings/payments', '/settings/emails', '/billing'
       ].map(path => `/dashboard${path}`))
     })
   })

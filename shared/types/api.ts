@@ -45,6 +45,8 @@ export interface PublicBusinessDto {
   address: string | null, city: string | null, timezone: string, currency: string, logoUrl: string | null
   brandColor: string, bookingEnabled: boolean, cancellationPolicy: string | null, bookingInstructions: string | null
   minNoticeMinutes: number, maxAdvanceDays: number, showBranding: boolean
+  /** Whether deposits can be paid by card or transfer while booking. */
+  onlinePayment: boolean
   hours: DayScheduleDto[]
   services: Omit<ServiceDto, 'isActive' | 'imageAssetId' | 'bufferMinutes'>[]
   staff: { id: string, name: string, title: string | null }[]
@@ -83,6 +85,8 @@ export interface PublicBookingDto {
   priceMinor: number, depositMinor: number, currency: string, paidMinor: number, outstandingMinor: number
   customerName: string, customerEmail: string | null, customerPhone: string | null, customerNote: string | null
   canCancel: boolean, canReschedule: boolean, changeWindowHours: number
+  /** Something is owed and it can be paid online. */
+  canPayOnline: boolean
   business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
 }
 export interface CreatedBookingDto { token: string, booking: PublicBookingDto }
@@ -112,10 +116,22 @@ export interface PlanDto {
   id: PlanId, name: string, tagline: string, priceMinor: number, currency: string
   maxBookingsPerMonth: number | null, maxServices: number | null, maxStaff: number | null
   features: { removeBranding: boolean, customBrandColor: boolean, teamMembers: boolean }
+  /** BookFlow's fee on each online customer payment, before the percentage cap. */
+  onlineFeeMinor: number
+}
+export interface CheckoutDto { url: string }
+export interface BankDto { code: string, name: string }
+export interface PayoutAccountDto {
+  /** Why online payments cannot be switched on, or null when they can. */
+  unavailable: 'not_configured' | 'currency' | null
+  onlineFeeMinor: number
+  account: { bankName: string, accountName: string, accountLast4: string, connectedAt: string } | null
 }
 export interface SubscriptionDto {
   plan: PlanDto, status: SubscriptionStatus, currentPeriodStart: string, currentPeriodEnd: string | null
   requestedPlanId: PlanId | null, requestedAt: string | null
+  /** False while no payment gateway is configured: paid plans are then requested and paid by transfer. */
+  onlineCheckout: boolean
   usage: { bookingsThisMonth: number, services: number, staff: number }
   invoices: { id: string, planId: PlanId, amountMinor: number, currency: string, status: 'paid' | 'void', reference: string | null, periodStart: string, periodEnd: string, createdAt: string }[]
 }

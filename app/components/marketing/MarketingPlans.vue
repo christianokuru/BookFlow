@@ -12,6 +12,7 @@ function included(plan: PlanDto): string[] {
     `${limit(plan.maxBookingsPerMonth, 'booking', 'bookings')} a month`,
     limit(plan.maxServices, 'service', 'services'),
     limit(plan.maxStaff, 'staff calendar', 'staff calendars'),
+    plan.onlineFeeMinor ? `${formatMoney(plan.onlineFeeMinor)} per online customer payment` : 'No fee on online customer payments',
     plan.features.teamMembers && 'Team logins with roles',
     plan.features.customBrandColor && 'Your brand colour on your page',
     plan.features.removeBranding && 'No BookFlow badge on your page'
@@ -49,7 +50,7 @@ function included(plan: PlanDto): string[] {
       </li>
     </ul>
     <p class="mt-6 max-w-2xl text-sm text-muted">
-      Every account starts on Free. To move up, request a plan from your dashboard; it is switched on once your payment has been confirmed. Paying by card inside BookFlow is not available yet.
+      Every account starts on Free. Move up from your dashboard and pay by card or transfer, one month at a time.
     </p>
   </div>
 </template>

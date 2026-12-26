@@ -5,7 +5,7 @@ import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
 import { enforceLimit } from '../../lib/rate-limit'
 import { sendEmail, type EmailMessage, type SendResult } from './resend'
-import { buildAuthEmail, buildInvitationEmail } from './templates/account'
+import { buildAuthEmail, buildInvitationEmail, buildPayoutChangedEmail } from './templates/account'
 
 export interface AuthEmail {
   template: 'verify_email' | 'reset_password'
@@ -24,6 +24,8 @@ export interface InvitationEmail {
   /** Contains the raw invitation token: same rules as `AuthEmail.url`. */
   url: string
 }
+
+export interface PayoutChangedEmail { businessId: string, businessName: string, to: string, change: string }
 
 const RETRY_DELAYS_MS = [300, 1200]
 /** Three tries must fit in the 30 seconds a Worker gets after responding. */
@@ -45,8 +47,11 @@ export async function sendInvitationEmail(ctx: AppContext, input: InvitationEmai
   return sendInline(ctx, 'member_invitation', input.businessId, buildInvitationEmail(ctx.env, input))
 }
 
+export const sendPayoutChangedEmail = (ctx: AppContext, input: PayoutChangedEmail) =>
+  sendInline(ctx, 'owner_payout_changed', input.businessId, buildPayoutChangedEmail(ctx.env, input))
+
 /**
- * These emails carry secrets, so they bypass the outbox: sent straight away, retried briefly,
+ * Account emails. Most carry secrets, so they bypass the outbox: sent straight away, retried briefly,
  * and recorded without their content. The user can always request a new one.
  */
 async function sendInline(ctx: AppContext, template: EmailTemplate, businessId: string | null, message: EmailMessage): Promise<void> {

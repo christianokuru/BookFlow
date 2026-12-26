@@ -39,4 +39,4 @@ To run the production build in the real Workers runtime, copy the app and email 
 
 ## Not included yet
 
-Online payment (Paystack and Flutterwave are prepared, see [Payments](docs/PAYMENTS.md)), per-staff working hours, and recurring appointments.
+Flutterwave and Stripe, automatic plan renewal and gateway refunds (see [Payments](docs/PAYMENTS.md)), per-staff working hours, and recurring appointments.

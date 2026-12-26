@@ -11,6 +11,7 @@ import {
 } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
+import { ownsSlug } from '../business/slug'
 import { generateAvailability, type Occupancy, type Schedule } from './slots'
 
 /** Longest time one booking can hold a calendar: the maximum duration plus the maximum buffer. */
@@ -86,7 +87,7 @@ export async function findBusinessBySlug(db: Executor, slug: string) {
     .select({ business: businesses, settings: businessSettings })
     .from(businesses)
     .innerJoin(businessSettings, eq(businessSettings.businessId, businesses.id))
-    .where(eq(businesses.slug, slug.toLowerCase()))
+    .where(ownsSlug(slug))
   if (!row) throw notFound('Business')
   return row
 }

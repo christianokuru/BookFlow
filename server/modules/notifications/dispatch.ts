@@ -14,7 +14,7 @@ const LEASE = sql`now() + interval '1 minute'`
 type EmailRow = typeof emailNotifications.$inferSelect
 type BookingState = Pick<typeof bookings.$inferSelect, 'status' | 'startsAt'>
 
-/** Auth and invitation emails are sent inline and only recorded, so the outbox is booking emails. */
+/** Account emails are sent inline and only recorded, so the outbox is booking emails. */
 const isDue = and(
   inArray(emailNotifications.status, ['queued', 'sending']),
   lte(emailNotifications.nextAttemptAt, sql`now()`),
@@ -87,7 +87,7 @@ async function deliver(ctx: AppContext, row: EmailRow, booking: BookingState | u
 /** An email can wait in the queue while the booking changes; never announce something no longer true. */
 function outdatedReason(row: EmailRow, booking: BookingState | undefined): string | null {
   if (!booking) return 'The booking no longer exists'
-  if (row.template === 'booking_cancelled' || row.template === 'owner_booking_cancelled') return null
+  if (['booking_cancelled', 'owner_booking_cancelled', 'owner_payment_received'].includes(row.template)) return null
   const payload = row.payload as unknown as BookingEmailPayload
   if (booking.status === 'cancelled') return 'The booking was cancelled before this was sent'
   if (booking.startsAt.getTime() !== Date.parse(payload.startsAt)) return 'The booking was moved before this was sent'

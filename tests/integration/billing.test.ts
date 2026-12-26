@@ -22,7 +22,8 @@ describe('plans', () => {
     expect(plans.map(plan => plan.id)).toEqual(['free', 'starter', 'professional', 'business'])
     expect(plans[0]).toEqual({
       id: 'free', name: 'Free', tagline: 'Get your booking page live', priceMinor: 0, currency: 'NGN',
-      maxBookingsPerMonth: 30, maxServices: 3, maxStaff: 1, features: { removeBranding: false, customBrandColor: false, teamMembers: false }
+      maxBookingsPerMonth: 30, maxServices: 3, maxStaff: 1, features: { removeBranding: false, customBrandColor: false, teamMembers: false },
+      onlineFeeMinor: 20_000
     })
   })
   it('falls back to free when the paid period has passed or no subscription exists', async () => {
@@ -34,7 +35,7 @@ describe('plans', () => {
     await db.delete(s.subscriptions).where(eq(s.subscriptions.businessId, tenant.businessId))
     expect((await getEffectivePlan(db, tenant.businessId)).id).toBe('free')
     await createDefaultSubscription(db, tenant.businessId)
-    expect(await getSubscription(db, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'active', currentPeriodEnd: null })
+    expect(await getSubscription(ctx, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'active', currentPeriodEnd: null })
   })
 })
 
@@ -50,7 +51,7 @@ describe('plan limits', () => {
     // Free allows three services and the seed already has one.
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(2)
     expect(results.filter(r => r.status === 'rejected').every(r => r.reason.code === 'PLAN_LIMIT_REACHED')).toBe(true)
-    expect((await getSubscription(db, tenant.businessId)).usage.services).toBe(3)
+    expect((await getSubscription(ctx, tenant.businessId)).usage.services).toBe(3)
   })
 
   it('frees a place when a service is deleted or a calendar deactivated', async () => {
@@ -73,7 +74,7 @@ describe('plan limits', () => {
     await insertBooking(db, tenant, { createdAt: new Date(monthStart - 1000) })
     await insertBooking(db, tenant, { createdAt: new Date(monthStart) })
     await insertBooking(db, tenant, { status: 'cancelled' })
-    expect((await getSubscription(db, tenant.businessId)).usage.bookingsThisMonth).toBe(2)
+    expect((await getSubscription(ctx, tenant.businessId)).usage.bookingsThisMonth).toBe(2)
   })
 
   it('stops the 31st booking on free, not on an unlimited plan, and never counts another tenant', async () => {
@@ -107,7 +108,7 @@ describe('change requests', () => {
     await setSubscription(tenant, { currentPeriodEnd: inDays(5) })
     expect(await requestPlanChange(ctx, tenant.businessId, 'free')).toMatchObject({ plan: { id: 'starter' }, requestedPlanId: 'free' })
     await setSubscription(tenant, { currentPeriodEnd: inDays(-1) })
-    expect(await getSubscription(db, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'active', currentPeriodEnd: null, requestedPlanId: null })
+    expect(await getSubscription(ctx, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'active', currentPeriodEnd: null, requestedPlanId: null })
     // A later upgrade request must not bring the old period back.
     expect(await requestPlanChange(ctx, tenant.businessId, 'starter')).toMatchObject({ plan: { id: 'free' }, status: 'active', requestedPlanId: 'starter' })
   })
@@ -115,7 +116,7 @@ describe('change requests', () => {
   it('shows an unpaid renewal as past due and lets the owner ask for the same plan again', async () => {
     const tenant = await seedBusiness(db, { planId: 'starter' })
     await setSubscription(tenant, { currentPeriodEnd: inDays(-1) })
-    expect(await getSubscription(db, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'past_due', currentPeriodEnd: expect.any(String) })
+    expect(await getSubscription(ctx, tenant.businessId)).toMatchObject({ plan: { id: 'free' }, status: 'past_due', currentPeriodEnd: expect.any(String) })
     expect(await requestPlanChange(ctx, tenant.businessId, 'starter')).toMatchObject({ requestedPlanId: 'starter' })
   })
 })
@@ -134,7 +135,7 @@ describe('operator CLI', () => {
     await requestPlanChange(ctx, tenant.businessId, 'starter')
 
     expect(await run(slug, 'starter', '--months', '2', '--reference', 'TRF-100')).toMatchObject({ ok: true, output: expect.stringContaining('Starter') })
-    const first = await getSubscription(db, tenant.businessId)
+    const first = await getSubscription(ctx, tenant.businessId)
     expect(first).toMatchObject({
       plan: { id: 'starter' }, status: 'active', requestedPlanId: null,
       invoices: [{ planId: 'starter', amountMinor: 1_000_000, currency: 'NGN', status: 'paid', reference: 'TRF-100' }]
@@ -143,22 +144,22 @@ describe('operator CLI', () => {
 
     // The same transfer cannot be applied twice.
     expect(await run(slug, 'starter', '--reference', 'TRF-100')).toMatchObject({ ok: false, output: expect.stringContaining('already applied') })
-    expect((await getSubscription(db, tenant.businessId)).currentPeriodEnd).toBe(first.currentPeriodEnd)
+    expect((await getSubscription(ctx, tenant.businessId)).currentPeriodEnd).toBe(first.currentPeriodEnd)
 
     await run(slug, 'starter', '--reference', 'TRF-101')
-    const extended = await getSubscription(db, tenant.businessId)
+    const extended = await getSubscription(ctx, tenant.businessId)
     expect(extended.currentPeriodStart).toBe(first.currentPeriodStart)
     expect(extended.invoices[0]).toMatchObject({ reference: 'TRF-101', amountMinor: 500_000, periodStart: first.currentPeriodEnd, periodEnd: extended.currentPeriodEnd })
     expect(Date.parse(extended.currentPeriodEnd!) - Date.parse(first.currentPeriodEnd!)).toBeGreaterThanOrEqual(28 * DAY)
 
     await run(slug, 'professional', '--reference', 'TRF-102')
-    const switched = await getSubscription(db, tenant.businessId)
+    const switched = await getSubscription(ctx, tenant.businessId)
     expect(switched.plan.id).toBe('professional')
     expect(Date.parse(switched.currentPeriodStart)).toBeGreaterThan(Date.parse(first.currentPeriodStart))
     expect(Date.parse(switched.currentPeriodEnd!)).toBeLessThan(Date.now() + 32 * DAY)
 
     expect(await run(slug, 'free')).toMatchObject({ ok: true })
-    const ended = await getSubscription(db, tenant.businessId)
+    const ended = await getSubscription(ctx, tenant.businessId)
     expect(ended).toMatchObject({ plan: { id: 'free' }, currentPeriodEnd: null })
     expect(ended.invoices).toHaveLength(3)
   })

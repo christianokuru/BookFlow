@@ -14,7 +14,9 @@ const TEMPLATE_LABELS: Record<EmailTemplate, string> = {
   booking_reminder: 'Appointment reminder',
   owner_new_booking: 'New booking alert',
   owner_booking_cancelled: 'Cancellation alert',
-  owner_booking_rescheduled: 'Reschedule alert'
+  owner_booking_rescheduled: 'Reschedule alert',
+  owner_payment_received: 'Online payment alert',
+  owner_payout_changed: 'Payout account alert'
 }
 const STATUS_META: Record<EmailStatus, { label: string, color: 'neutral' | 'info' | 'success' | 'error' }> = {
   queued: { label: 'Queued', color: 'neutral' },

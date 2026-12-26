@@ -5,8 +5,8 @@ import { AppError, getPgError, notFound } from '../../lib/errors'
 
 type HistoryInsert = typeof bookingStatusHistory.$inferInsert
 
-/** Who is making a change. Customers act through their signed link and have no account. */
-export type Actor = { type: 'customer' } | { type: 'member', userId: string }
+/** Who is making a change. Customers act through their signed link and have no account; the system reacts to payments. */
+export type Actor = { type: 'customer' } | { type: 'system' } | { type: 'member', userId: string }
 
 export const slotUnavailable = () => new AppError('SLOT_UNAVAILABLE', 'That time is no longer available. Please choose another.')
 

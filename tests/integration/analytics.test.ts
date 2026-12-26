@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import * as s from '../../server/db/schema'
 import { getAnalytics } from '../../server/modules/analytics/service'
 import { recordPayment, recordRefund } from '../../server/modules/payments/service'
-import { openProviderTransaction } from '../../server/modules/payments/settlement'
 import { createTestContext, seedBusiness } from '../helpers/context'
 import { entry, insertBooking, type Tenant } from './payments-fixtures'
 
@@ -45,8 +44,10 @@ describe('getAnalytics', () => {
       businessId: tenant.businessId, userId: tenant.owner.id, paymentId: completed.paymentId, input: entry(500_000, { occurredAt: '2026-03-10T08:00:00Z' })
     })
     await pay(tenant, previous.paymentId, 1_500_000, '2026-03-03T10:00:00Z')
-    // An unfinished gateway charge is not revenue.
-    await openProviderTransaction(ctx, { businessId: tenant.businessId, paymentId: late.paymentId, provider: 'paystack', amountMinor: 5_000_000 })
+    // An unfinished checkout is not revenue.
+    await db.insert(s.checkouts).values({
+      businessId: tenant.businessId, purpose: 'booking', paymentId: late.paymentId, provider: 'paystack', reference: 'bf-open', amountMinor: 5_000_000, currency: 'NGN'
+    })
   })
 
   it('summarises the range, compares it with the previous one and uses the business timezone', async () => {

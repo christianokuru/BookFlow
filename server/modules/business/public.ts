@@ -5,6 +5,8 @@ import type { AppContext } from '../../lib/context'
 import { notFound } from '../../lib/errors'
 import { getEffectivePlan } from '../billing/limits'
 import { mediaUrl } from '../media/service'
+import { ownsSlug } from './slug'
+import { acceptsOnlinePayment } from '../payouts/service'
 import { getSchedule } from '../schedule/service'
 
 const DEFAULT_BRAND_COLOR = businessSettings.brandColor.default as string
@@ -16,11 +18,11 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
     .select({ business: businesses, settings: businessSettings })
     .from(businesses)
     .innerJoin(businessSettings, eq(businessSettings.businessId, businesses.id))
-    .where(eq(businesses.slug, slug.toLowerCase()))
+    .where(ownsSlug(slug))
   if (!row) throw notFound('Business')
   const { business, settings } = row
 
-  const [hours, serviceRows, staff, plan] = await Promise.all([
+  const [hours, serviceRows, staff, plan, onlinePayment] = await Promise.all([
     getSchedule(db, business.id),
     db.select().from(services)
       .where(and(eq(services.businessId, business.id), eq(services.isActive, true), isNull(services.deletedAt)))
@@ -28,7 +30,8 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
     db.select({ id: staffMembers.id, name: staffMembers.name, title: staffMembers.title }).from(staffMembers)
       .where(and(eq(staffMembers.businessId, business.id), eq(staffMembers.isActive, true)))
       .orderBy(asc(staffMembers.sortOrder), asc(staffMembers.createdAt)),
-    getEffectivePlan(db, business.id)
+    getEffectivePlan(db, business.id),
+    acceptsOnlinePayment(ctx, business)
   ])
 
   return {
@@ -50,6 +53,7 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
     bookingInstructions: settings.bookingInstructions,
     minNoticeMinutes: settings.minNoticeMinutes,
     maxAdvanceDays: settings.maxAdvanceDays,
+    onlinePayment,
     showBranding: !plan.features.removeBranding,
     hours,
     services: serviceRows.map(service => ({

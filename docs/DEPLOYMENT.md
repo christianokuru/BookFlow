@@ -32,7 +32,11 @@ openssl rand -base64 32 | npx wrangler secret put BETTER_AUTH_SECRET
 openssl rand -base64 32 | npx wrangler secret put BOOKING_LINK_SECRET
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put RESEND_WEBHOOK_SECRET
+npx wrangler secret put PAYSTACK_SECRET_KEY
+npx wrangler secret put PAYSTACK_WEBHOOK_SECRET
 ```
+
+The last two switch on online payments. Start with test keys and follow [Switching it on](PAYMENTS.md#switching-it-on). The webhook URL is `https://<your-domain>/api/webhooks/paystack`.
 
 ## 5. Deploy
 
@@ -68,3 +72,5 @@ Local development uses `.env` and a local Postgres. For staging, use a Neon bran
 | `EMAIL_FROM` | var | yes | Sender on a verified Resend domain |
 | `RESEND_API_KEY` | secret | yes | Without it emails are marked skipped, and nobody can verify an account |
 | `RESEND_WEBHOOK_SECRET` | secret | recommended | Verifies delivery webhooks |
+| `PAYSTACK_SECRET_KEY` | secret | for online payments | Without it payments are recorded by hand |
+| `PAYSTACK_WEBHOOK_SECRET` | secret | recommended | Verifies `Paystack-Signature` (`whsec_…`) |

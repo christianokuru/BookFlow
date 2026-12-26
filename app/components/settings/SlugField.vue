@@ -34,7 +34,7 @@ onScopeDispose(() => clearTimeout(timer))
     <UInput v-model="slug" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" :loading="check.state === 'checking'" trailing-icon="i-lucide-link" />
     <template #help>
       <span aria-live="polite">
-        <span v-if="check.state === 'available'" class="text-success">This link is available. Your old link stops working when you save.</span>
+        <span v-if="check.state === 'available'" class="text-success">This link is available. Your old link keeps working and leads here.</span>
         <span v-else-if="check.state === 'taken'" class="text-error">{{ check.reason }}</span>
         <span v-else class="break-all">{{ host }}/{{ slug }}</span>
       </span>

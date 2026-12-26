@@ -19,7 +19,7 @@ const { data, status, error, refresh } = useFetch<Page<PaymentListItemDto>>(() =
 
 <template>
   <div>
-    <AppPageHeader title="Payments" description="Money you have received for bookings, recorded by you. BookFlow does not collect or hold payments." />
+    <AppPageHeader title="Payments" description="Money received for bookings. Online payments appear by themselves; record cash, transfers and POS yourself." />
 
     <div class="mb-4 flex flex-col gap-3 sm:flex-row">
       <UInput v-model="search" type="search" icon="i-lucide-search" placeholder="Search customer or reference" aria-label="Search payments" maxlength="100" class="sm:max-w-sm" />

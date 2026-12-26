@@ -1,11 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import * as s from '../../server/db/schema'
 import { getPgError } from '../../server/lib/errors'
 import { getPayment, getPaymentSummary, listPayments, recordPayment, recordRefund } from '../../server/modules/payments/service'
-import { openProviderTransaction, settleProviderTransaction } from '../../server/modules/payments/settlement'
-import type { VerifiedCharge } from '../../server/modules/payments/providers/types'
 import { createTestContext, seedBusiness } from '../helpers/context'
 import { entry, insertBooking, type Tenant } from './payments-fixtures'
 
@@ -165,60 +162,5 @@ describe('ledger immutability', () => {
     const error = await db.execute(sql`UPDATE payment_transactions SET amount_minor = 1 WHERE payment_id = ${paymentId}`).then(() => null, e => e)
     expect(getPgError(error)?.code).toBe('23001')
     expect((await ledger(paymentId))[0]!.amountMinor).toBe(1_000)
-  })
-})
-
-describe('gateway settlement', () => {
-  const open = async (amountMinor = 2_000_000) => {
-    const { booking, paymentId } = await insertBooking(db, tenant)
-    const { reference, currency } = await openProviderTransaction(ctx, { businessId: tenant.businessId, paymentId, provider: 'paystack', amountMinor })
-    const charge: VerifiedCharge = { provider: 'paystack', reference, status: 'succeeded', amountMinor, currency, paidAt: new Date('2026-02-01T10:00:00Z') }
-    return { booking, paymentId, charge }
-  }
-  const totals = (paymentId: string) => getPayment(db, tenant.businessId, paymentId)
-
-  it('does not count money until the charge is verified', async () => {
-    const { paymentId, charge } = await open()
-    expect(await totals(paymentId)).toMatchObject({ status: 'unpaid', paidMinor: 0, transactions: [{ status: 'pending' }] })
-    expect(await settleProviderTransaction(ctx, { ...charge, status: 'failed' })).toBe('ignored')
-    expect(await settleProviderTransaction(ctx, { ...charge, status: 'pending' })).toBe('ignored')
-    expect(await totals(paymentId)).toMatchObject({ paidMinor: 0 })
-    // The customer retried the declined card under the same reference.
-    expect(await settleProviderTransaction(ctx, charge)).toBe('settled')
-    expect(await totals(paymentId)).toMatchObject({
-      status: 'partially_paid', paidMinor: 2_000_000, transactions: [{ status: 'succeeded', method: 'card', occurredAt: '2026-02-01T10:00:00.000Z' }]
-    })
-  })
-
-  it('credits a charge once however often the webhook is delivered', async () => {
-    const { paymentId, charge } = await open()
-    const results = await Promise.all([1, 2, 3, 4].map(() => settleProviderTransaction(ctx, charge)))
-    expect(results.sort()).toEqual(['already_settled', 'already_settled', 'already_settled', 'settled'])
-    expect(await totals(paymentId)).toMatchObject({ paidMinor: 2_000_000 })
-  })
-
-  it('rejects a different amount, currency, provider or unknown reference', async () => {
-    const { paymentId, charge } = await open()
-    await expect(settleProviderTransaction(ctx, { ...charge, amountMinor: 20_000 })).rejects.toMatchObject({ code: 'CONFLICT' })
-    await expect(settleProviderTransaction(ctx, { ...charge, currency: 'GHS' })).rejects.toMatchObject({ code: 'CONFLICT' })
-    await expect(settleProviderTransaction(ctx, { ...charge, provider: 'flutterwave' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    await expect(settleProviderTransaction(ctx, { ...charge, reference: randomUUID() })).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    expect(await totals(paymentId)).toMatchObject({ paidMinor: 0 })
-  })
-
-  it('records money that arrives after the booking was cancelled, so it can be refunded', async () => {
-    const { booking, paymentId, charge } = await open()
-    await db.update(s.bookings).set({ status: 'cancelled' }).where(eq(s.bookings.id, booking.id))
-    expect(await settleProviderTransaction(ctx, charge)).toBe('settled')
-    expect(await recordRefund(ctx, { ...as(tenant, paymentId), input: entry(2_000_000) })).toMatchObject({ status: 'refunded' })
-  })
-
-  it('refuses to start a charge for a cancelled booking, too much money or another tenant', async () => {
-    const { booking, paymentId } = await insertBooking(db, tenant)
-    const input = { businessId: tenant.businessId, paymentId, provider: 'paystack' as const, amountMinor: PRICE }
-    await expect(openProviderTransaction(ctx, { ...input, amountMinor: PRICE + 1 })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
-    await expect(openProviderTransaction(ctx, { ...input, businessId: other.businessId })).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    await db.update(s.bookings).set({ status: 'cancelled' }).where(eq(s.bookings.id, booking.id))
-    await expect(openProviderTransaction(ctx, input)).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 })

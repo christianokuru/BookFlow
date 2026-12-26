@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { isFlutterwaveSignatureValid, isFlutterwaveV3HashValid, isPaystackSignatureValid } from '../../server/modules/payments/providers/signatures'
+import {
+  isFlutterwaveSignatureValid, isFlutterwaveV3HashValid, isPaystackSignatureValid, isPaystackTimestampedSignatureValid
+} from '../../server/modules/payments/providers/signatures'
 
 const secret = 'sk_test_example'
 const body = '{"event":"charge.success","data":{"reference":"bf-1","amount":500000,"customer":{"first_name":"Zoë"}}}'
@@ -28,6 +30,30 @@ describe('isPaystackSignatureValid', () => {
   ])('rejects %s', (_case, raw, header, key) => {
     expect(isPaystackSignatureValid(raw, header, key)).toBe(false)
   })
+})
+
+describe('isPaystackTimestampedSignatureValid', () => {
+  const webhookSecret = 'whsec_example'
+  const now = 1_790_000_000_000
+  const sign = (key = webhookSecret, seconds = now / 1000, content = body) =>
+    `t=${seconds},v1=whk_1:${createHmac('sha512', key).update(`${seconds}.${content}`).digest('hex')}`
+  const valid = (header: string | null, key = webhookSecret) => isPaystackTimestampedSignatureValid(body, header, key, now)
+
+  it('accepts an authentic body, also while the secret is being rotated', () => {
+    expect(valid(sign())).toBe(true)
+    expect(valid(`${sign('whsec_old')},${sign().split(',')[1]}`)).toBe(true)
+    expect(valid(sign(webhookSecret, now / 1000 - 299))).toBe(true)
+  })
+  it.each([
+    ['another secret', sign('whsec_other')],
+    ['another body', sign(webhookSecret, now / 1000, `${body} `)],
+    ['a replay', sign(webhookSecret, now / 1000 - 301)],
+    ['a changed time', sign().replace(/t=\d+/, `t=${now / 1000 - 1}`)],
+    ['no time', sign().split(',')[1]!],
+    ['nothing', null],
+    ['rubbish', 't=,v1=']
+  ])('rejects %s', (_case, header) => expect(valid(header)).toBe(false))
+  it('rejects everything while no secret is configured', () => expect(valid(sign(''), '')).toBe(false))
 })
 
 describe('isFlutterwaveSignatureValid (v4)', () => {

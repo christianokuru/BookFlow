@@ -13,13 +13,13 @@ const SECTIONS = [
     list: [
       'Your name, phone number, email address and any note you add.',
       'The service, time, price and status of each booking, with a history of changes.',
-      'Payments the business records against your booking. BookFlow never sees card or bank account details.',
+      'Payments for your booking. If you pay online, Paystack handles your card or bank details; BookFlow never sees them.',
       'Notes the business writes about you as a customer. Ask the business if you want to see them.'
     ]
   },
   {
     heading: 'When you have a business account',
-    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.']
+    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the bank, name and last four digits of your payout account, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.']
   },
   {
     heading: 'Cookies and storage on your device',
@@ -36,7 +36,8 @@ const SECTIONS = [
     list: [
       'Cloudflare, which hosts the application and protects it from abuse.',
       'Neon, which hosts the database.',
-      'Resend, which delivers emails.'
+      'Resend, which delivers emails.',
+      'Paystack, which processes online payments. It receives your email address and the amount.'
     ]
   },
   {

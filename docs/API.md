@@ -77,6 +77,12 @@ Booking history for a customer is `/bookings?customerId=`.
 | GET | `/subscription` | billing:read | | `SubscriptionDto` |
 | POST | `/subscription/change` | billing:write | `changePlanInput`; records a request, never grants a paid plan | `SubscriptionDto` |
 | DELETE | `/subscription/change` | billing:write | withdraws the request | `SubscriptionDto` |
+| POST | `/subscription/checkout` | billing:write | `changePlanInput`; paid plans only | `CheckoutDto` |
+| GET | `/payout-account` | payouts:read | | `PayoutAccountDto` |
+| PUT | `/payout-account` | payouts:write | `bankAccountInput` | `PayoutAccountDto` |
+| DELETE | `/payout-account` | payouts:write | | `PayoutAccountDto` |
+| GET | `/payout-account/banks` | payouts:write | | `BankDto[]` |
+| POST | `/payout-account/resolve` | payouts:write | `bankAccountInput` | `{ accountName }` |
 | GET | `/notifications` | notifications:read | `pagination` | `Page<NotificationDto>` |
 
 ## Public (no account)
@@ -84,13 +90,15 @@ Booking history for a customer is `/bookings?customerId=`.
 | Method | Path | Body / query | Response |
 |---|---|---|---|
 | GET | `/api/plans` | | `PlanDto[]` |
-| GET | `/api/public/:slug` | | `PublicBusinessDto` |
+| GET | `/api/public/:slug` | also finds earlier slugs; compare `slug` in the answer | `PublicBusinessDto` |
 | GET | `/api/public/:slug/availability` | `availabilityQuery` | `AvailabilityDto` |
 | POST | `/api/public/:slug/bookings` | `publicBookingInput` | `CreatedBookingDto` (201) |
 | GET | `/api/public/bookings/:token` | signed link | `PublicBookingDto` |
 | GET | `/api/public/bookings/:token/availability` | `dateRangeQuery` | `AvailabilityDto` |
 | POST | `/api/public/bookings/:token/cancel` | `cancelInput` | `PublicBookingDto` |
 | POST | `/api/public/bookings/:token/reschedule` | `customerRescheduleInput` | `PublicBookingDto` |
+| POST | `/api/public/bookings/:token/pay` | `payBookingInput` | `CheckoutDto` |
+| GET | `/api/checkout/return` | `reference`, added by the gateway | 302 to the booking or billing page |
 | GET | `/media/:id` | | image, immutable cache |
 
 ## Webhooks
@@ -98,3 +106,4 @@ Booking history for a customer is `/bookings?customerId=`.
 | Method | Path | Authentication |
 |---|---|---|
 | POST | `/api/webhooks/resend` | Svix signature (`RESEND_WEBHOOK_SECRET`) |
+| POST | `/api/webhooks/paystack` | `Paystack-Signature` or `x-paystack-signature` |

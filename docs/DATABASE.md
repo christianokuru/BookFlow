@@ -30,6 +30,9 @@ erDiagram
   businesses ||--|| subscriptions : "is on"
   plans ||--o{ subscriptions : defines
   businesses ||--o{ subscription_invoices : pays
+  businesses ||--o| payout_accounts : "is paid into"
+  businesses ||--o{ checkouts : "collects through"
+  businesses ||--o{ business_slug_aliases : "was known as"
 ```
 
 Also: `verification` and `auth_rate_limit` (Better Auth), `request_limits` (counters for public writes).
@@ -42,7 +45,8 @@ Also: `verification` and `auth_rate_limit` (Better Auth), `request_limits` (coun
 | No cross-tenant references | Composite foreign keys such as `(business_id, service_id) → services (business_id, id)` |
 | Retried submits create one booking or payment | `UNIQUE (business_id, idempotency_key)` |
 | Money history cannot be rewritten | Trigger makes `payment_transactions` append-only |
-| A gateway payment is counted once | Unique `(provider, kind, reference)` |
+| A gateway payment is counted once | Unique `checkouts.reference`, settled under a row lock; unique `(provider, kind, reference)` in the ledger |
+| A shared booking link never leads to another business | Earlier slugs stay reserved in `business_slug_aliases` |
 | Emails are not sent twice | Unique `dedupe_key`, also sent to Resend as the idempotency key |
 | Old bookings keep their price | Service name, price, deposit and duration are copied onto the booking |
 

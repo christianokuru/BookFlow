@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { createDatabase } from './database'
+import { PAYSTACK_SECRET_KEY, startFakePaystack } from './paystack'
 import { startFakeResend } from './resend'
 import { startWorker } from './worker'
 
@@ -17,6 +18,8 @@ export default async function globalSetup() {
     cleanup.push(database.drop)
     const resend = await startFakeResend()
     cleanup.push(resend.close)
+    const paystack = await startFakePaystack()
+    cleanup.push(paystack.close)
     const worker = await startWorker({
       databaseUrl: database.url,
       vars: {
@@ -25,7 +28,9 @@ export default async function globalSetup() {
         EMAIL_FROM: 'BookFlow <bookings@bookflow.test>',
         RESEND_API_KEY: 'test',
         RESEND_BASE_URL: resend.url,
-        RESEND_WEBHOOK_SECRET: WEBHOOK_SECRET
+        RESEND_WEBHOOK_SECRET: WEBHOOK_SECRET,
+        PAYSTACK_SECRET_KEY,
+        PAYSTACK_BASE_URL: paystack.url
       }
     })
     cleanup.push(async () => {

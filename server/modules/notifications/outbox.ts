@@ -5,15 +5,16 @@ import { bookings, businessSettings, emailNotifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { snapshotFrom, snapshotJson, type BookingEmailPayload, type BookingSnapshot } from './snapshot'
 
-export type BookingEmailEvent = 'created' | 'confirmed' | 'cancelled' | 'rescheduled'
+export type BookingEmailEvent = 'created' | 'confirmed' | 'cancelled' | 'rescheduled' | 'paid'
 
 const OWNER_TEMPLATE: Partial<Record<BookingEmailEvent, EmailTemplate>> = {
   created: 'owner_new_booking',
   cancelled: 'owner_booking_cancelled',
-  rescheduled: 'owner_booking_rescheduled'
+  rescheduled: 'owner_booking_rescheduled',
+  paid: 'owner_payment_received'
 }
 
-function customerTemplate(event: BookingEmailEvent, status: BookingSnapshot['status']): EmailTemplate {
+function customerTemplate(event: Exclude<BookingEmailEvent, 'paid'>, status: BookingSnapshot['status']): EmailTemplate {
   if (event === 'created') return status === 'confirmed' ? 'booking_confirmed' : 'booking_pending'
   return `booking_${event}`
 }
@@ -27,7 +28,7 @@ export async function queueBookingEmails(
   _ctx: AppContext,
   bookingId: string,
   event: BookingEmailEvent,
-  opts: { previousStartsAt?: Date, actor: 'customer' | 'member' | 'system' } = { actor: 'system' }
+  opts: { previousStartsAt?: Date, payment?: { amountMinor: number, reference: string }, actor: 'customer' | 'member' | 'system' } = { actor: 'system' }
 ): Promise<void> {
   const { rows: [row] } = await tx.execute<{ businessId: string, snapshot: BookingSnapshot }>(sql`
     SELECT ${bookings.businessId} AS "businessId", ${snapshotJson} AS "snapshot"
@@ -35,18 +36,19 @@ export async function queueBookingEmails(
   if (!row) throw new Error(`Cannot queue emails: booking ${bookingId} does not exist`)
 
   const { businessId, snapshot } = row
-  const payload: BookingEmailPayload = { ...snapshot, previousStartsAt: opts.previousStartsAt?.toISOString() }
+  const payload: BookingEmailPayload = { ...snapshot, previousStartsAt: opts.previousStartsAt?.toISOString(), receivedMinor: opts.payment?.amountMinor }
   // A booking can move back and forth between the same times, so each move is keyed by its write time.
-  const occurrence = event === 'rescheduled' ? `:${Date.parse(snapshot.updatedAt)}` : ''
+  const occurrence = event === 'rescheduled' ? `:${Date.parse(snapshot.updatedAt)}` : opts.payment ? `:${opts.payment.reference}` : ''
   const values = (audience: 'customer' | 'business', template: EmailTemplate, recipient: string) => ({
     businessId, bookingId, template, recipient, payload: { ...payload }, dedupeKey: `booking:${bookingId}:${event}${occurrence}:${audience}`
   })
 
   const emails: ReturnType<typeof values>[] = []
-  if (snapshot.customerEmail) emails.push(values('customer', customerTemplate(event, snapshot.status), snapshot.customerEmail))
+  // The gateway sends customers their receipt.
+  if (snapshot.customerEmail && event !== 'paid') emails.push(values('customer', customerTemplate(event, snapshot.status), snapshot.customerEmail))
   const ownerTemplate = OWNER_TEMPLATE[event]
-  // The business made the change itself unless the customer did, so it only hears about the latter.
-  if (ownerTemplate && opts.actor === 'customer') emails.push(values('business', ownerTemplate, snapshot.business.email))
+  // The business made the change itself unless the customer did, so it only hears about the latter and about money.
+  if (ownerTemplate && (opts.actor === 'customer' || event === 'paid')) emails.push(values('business', ownerTemplate, snapshot.business.email))
   if (emails.length) await tx.insert(emailNotifications).values(emails).onConflictDoNothing({ target: emailNotifications.dedupeKey })
 }
 

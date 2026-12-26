@@ -368,7 +368,7 @@ describe('notification cycle', () => {
     await ctx.db.insert(requestLimits).values([
       { key: `old-${randomUUID()}`, count: 1, resetAt: new Date(0) }, { key: `live-${randomUUID()}`, count: 1, resetAt: new Date(Date.now() + HOUR) }
     ])
-    expect(await runNotificationCycle(ctx)).toEqual({ reminders: 1, emails: { sent: 1, failed: 0 }, cleanup: 1 })
+    expect(await runNotificationCycle(ctx)).toEqual({ payments: { checked: 0, paid: 0 }, reminders: 1, emails: { sent: 1, failed: 0 }, cleanup: 1 })
     const kept = (await ctx.db.select().from(requestLimits)).map(row => row.key)
     expect(kept).toContainEqual(expect.stringMatching(/^live-/))
     expect(kept).not.toContainEqual(expect.stringMatching(/^old-/))

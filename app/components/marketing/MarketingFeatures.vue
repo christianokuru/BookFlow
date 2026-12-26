@@ -33,11 +33,11 @@ const FEATURES = [
     <article class="glass glow-secondary p-6 sm:p-8">
       <h3 class="text-lg font-semibold text-highlighted">Know who has paid what</h3>
       <p class="mt-2 max-w-md text-muted">
-        Show the deposit before anyone books. When cash, a transfer or a POS payment comes in, record it and the balance updates itself.
+        Take the deposit online while the customer books. Record cash, transfers and POS payments, and the balance updates itself.
       </p>
       <dl aria-hidden="true" class="mt-6 rounded-lg border border-default bg-elevated/60 p-4 text-sm tabular-nums">
         <div class="flex justify-between"><dt class="text-muted">Bridal makeup</dt><dd class="text-highlighted">{{ formatMoney(12_000_000) }}</dd></div>
-        <div class="mt-2 flex justify-between"><dt class="text-muted">Deposit, bank transfer</dt><dd class="text-success">{{ formatMoney(4_000_000) }}</dd></div>
+        <div class="mt-2 flex justify-between"><dt class="text-muted">Deposit, paid online</dt><dd class="text-success">{{ formatMoney(4_000_000) }}</dd></div>
         <div class="mt-2 flex justify-between border-t border-default pt-2 font-medium"><dt class="text-highlighted">Balance</dt><dd class="text-highlighted">{{ formatMoney(8_000_000) }}</dd></div>
       </dl>
     </article>

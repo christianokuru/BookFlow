@@ -21,6 +21,13 @@ export const paymentListQuery = pagination.extend({
 })
 export const changePlanInput = z.object({ planId: z.enum(PLAN_IDS) })
 
+/** The customer says which of the two; the server knows how much that is. */
+export const payBookingInput = z.object({ pay: z.enum(['deposit', 'balance']) })
+export const bankAccountInput = z.object({
+  bankCode: z.string().trim().regex(/^[0-9A-Za-z]{2,12}$/, 'Choose your bank.'),
+  accountNumber: z.string().trim().regex(/^\d{10}$/, 'Enter the 10-digit account number.')
+})
+
 export const analyticsQuery = z.object({
   range: z.enum(['today', 'last_7_days', 'last_30_days', 'this_month', 'custom']).default('last_30_days'),
   from: localDate.optional(),

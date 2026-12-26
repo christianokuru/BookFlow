@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import type { BookingStatus } from '../../../shared/utils/constants'
+import type { Tx } from '../../db/client'
 import { bookings } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
@@ -14,10 +15,10 @@ import { assertCustomerMay, assertReschedulable, assertTransition } from './poli
 
 interface Target { businessId: string, bookingId: string, actor: Actor, now: Date }
 
-export async function changeStatus(ctx: AppContext, input: Target & { status: BookingStatus, reason: string | null }): Promise<void> {
-  const { businessId, bookingId, actor, status, reason, now } = input
-  try {
-    await ctx.db.transaction(async (tx) => {
+interface StatusChange extends Target { status: BookingStatus, reason: string | null }
+
+/** Changes the status inside the caller's transaction. Emails are queued; the caller sends them after committing. */
+export async function applyStatus(tx: Tx, ctx: AppContext, { businessId, bookingId, actor, status, reason, now }: StatusChange): Promise<void> {
       const booking = await lockBooking(tx, businessId, bookingId)
       const settings = await lockCalendar(tx, businessId)
       if (actor.type === 'customer') assertCustomerMay('cancel', booking, settings, now)
@@ -31,11 +32,15 @@ export async function changeStatus(ctx: AppContext, input: Target & { status: Bo
       if (status === 'confirmed' || status === 'cancelled') {
         await queueBookingEmails(tx, ctx, bookingId, status, { actor: actor.type })
       }
-    })
+}
+
+export async function changeStatus(ctx: AppContext, input: StatusChange): Promise<void> {
+  try {
+    await ctx.db.transaction(tx => applyStatus(tx, ctx, input))
   } catch (error) {
     // A no-show frees its slot, so someone else may hold it by the time it is corrected.
     if (isOverlapError(error)) {
-      throw new AppError('SLOT_UNAVAILABLE', `Another booking now holds this time, so it cannot be marked as ${status}.`)
+      throw new AppError('SLOT_UNAVAILABLE', `Another booking now holds this time, so it cannot be marked as ${input.status}.`)
     }
     throw error
   }

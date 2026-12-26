@@ -9,6 +9,10 @@ export interface AppEnv {
   resendBaseUrl: string
   resendWebhookSecret?: string
   emailFrom: string
+  /** Without it there is no online checkout and payments are recorded by hand. */
+  paystackSecretKey?: string
+  paystackWebhookSecret?: string
+  paystackBaseUrl: string
   isDev: boolean
 }
 
@@ -43,6 +47,9 @@ export function resolveEnv(bindings: CloudflareEnv = {}): AppEnv {
     resendBaseUrl: read('RESEND_BASE_URL') ?? 'https://api.resend.com',
     resendWebhookSecret: read('RESEND_WEBHOOK_SECRET'),
     emailFrom: required('EMAIL_FROM', 'BookFlow <bookings@localhost>'),
+    paystackSecretKey: read('PAYSTACK_SECRET_KEY'),
+    paystackWebhookSecret: read('PAYSTACK_WEBHOOK_SECRET'),
+    paystackBaseUrl: read('PAYSTACK_BASE_URL') ?? 'https://api.paystack.co',
     isDev
   }
 }

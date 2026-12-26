@@ -5,6 +5,7 @@ import type { Executor, Tx } from '../../db/client'
 import { plans, subscriptionInvoices, subscriptions } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
+import { findGateway } from '../payments/providers'
 import { countUsage } from './limits'
 import { resolveSubscription } from './period'
 
@@ -18,7 +19,8 @@ export async function listPlans(db: Executor): Promise<PlanDto[]> {
   return (await db.select().from(plans).orderBy(asc(plans.sortOrder))).map(toPlanDto)
 }
 
-export async function getSubscription(db: Executor, businessId: string): Promise<SubscriptionDto> {
+export async function getSubscription(ctx: AppContext, businessId: string): Promise<SubscriptionDto> {
+  const { db } = ctx
   const [[row], allPlans, bookingsThisMonth, services, staff, invoices] = await Promise.all([
     db.select().from(subscriptions).where(eq(subscriptions.businessId, businessId)),
     listPlans(db),
@@ -42,6 +44,7 @@ export async function getSubscription(db: Executor, businessId: string): Promise
     currentPeriodEnd: current.currentPeriodEnd?.toISOString() ?? null,
     requestedPlanId: current.requestedPlanId,
     requestedAt: current.requestedAt?.toISOString() ?? null,
+    onlineCheckout: !!findGateway(ctx.env),
     usage: { bookingsThisMonth, services, staff },
     invoices: invoices.map(invoice => ({
       id: invoice.id, planId: invoice.planId as PlanId, amountMinor: invoice.amountMinor, currency: invoice.currency,
@@ -52,8 +55,8 @@ export async function getSubscription(db: Executor, businessId: string): Promise
 }
 
 /**
- * Stores what the owner wants; it never changes what they have. Paid plans are activated by the
- * operator once payment is confirmed (scripts/set-plan.ts), and a move to free takes effect when
+ * Stores what the owner wants; it never changes what they have. Paid plans start when an online
+ * checkout is settled (activate.ts) or the operator confirms a transfer (scripts/set-plan.ts), and a move to free takes effect when
  * the paid period ends.
  */
 export async function requestPlanChange(ctx: AppContext, businessId: string, planId: PlanId): Promise<SubscriptionDto> {
@@ -62,7 +65,7 @@ export async function requestPlanChange(ctx: AppContext, businessId: string, pla
     if (current.planId === planId) throw new AppError('CONFLICT', 'You are already on this plan.')
     await setRequest(tx, businessId, planId)
   })
-  return getSubscription(ctx.db, businessId)
+  return getSubscription(ctx, businessId)
 }
 
 export async function withdrawPlanChange(ctx: AppContext, businessId: string): Promise<SubscriptionDto> {
@@ -70,7 +73,7 @@ export async function withdrawPlanChange(ctx: AppContext, businessId: string): P
     await lockCurrentSubscription(tx, businessId)
     await setRequest(tx, businessId, null)
   })
-  return getSubscription(ctx.db, businessId)
+  return getSubscription(ctx, businessId)
 }
 
 const setRequest = (tx: Tx, businessId: string, planId: PlanId | null) => tx

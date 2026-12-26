@@ -80,6 +80,17 @@ const changeNote = computed(() => {
   return canCancel ? `To move this booking, please contact ${business.name} directly.` : `To cancel, please contact ${business.name} directly.`
 })
 
+// ───── Paying online ─────
+
+const { leaving, pay } = useCheckout()
+const paidBefore = booking.value?.paidMinor ?? 0
+const outcome = useCheckoutOutcome(refresh, () => (booking.value?.paidMinor ?? 0) > paidBefore, () => !!booking.value?.paidMinor)
+const payError = ref<string | null>(null)
+async function payOnline(part: 'deposit' | 'balance') {
+  payError.value = null
+  await pay(`${endpoint}/pay`, { pay: part }).catch((error) => { payError.value = toApiError(error).message })
+}
+
 const cancelOpen = ref(false)
 const rescheduling = ref(false)
 const rejection = ref<string | null>(null)
@@ -120,6 +131,9 @@ async function explainRejection(message: string) {
   </PublicShell>
 
   <PublicShell v-else :business="booking.business" :powered-by="booking.business.showBranding">
+    <PublicAlert v-if="outcome === 'paid'" class="mb-6" color="success" icon="i-lucide-circle-check" title="Payment received" :description="`Thank you. ${booking.business.name} can see your payment.`" role="status" />
+    <PublicAlert v-else-if="outcome === 'pending'" class="mb-6" color="warning" icon="i-lucide-hourglass" title="We are confirming your payment" description="This can take a few minutes. You do not need to pay again; this page updates by itself." role="status" />
+    <PublicAlert v-else-if="outcome === 'unpaid'" class="mb-6" color="warning" title="Payment not completed" description="No payment has reached us. Your booking is not affected, and you can try again below." role="status" />
     <PublicAlert v-if="rejection" class="mb-6" color="warning" title="Your booking was not changed" :description="rejection" role="alert" />
 
     <div class="flex items-start gap-4">
@@ -220,9 +234,33 @@ async function explainRejection(message: string) {
               <dd class="font-medium text-highlighted">{{ formatMoney(booking.outstandingMinor, booking.currency) }}</dd>
             </div>
           </dl>
-          <p v-if="isOpen && booking.outstandingMinor" class="mt-4 text-sm text-muted">
+          <div v-if="booking.canPayOnline && outcome !== 'pending'" class="mt-4 space-y-2">
+            <PublicAlert v-if="payError" title="We could not start the payment" :description="payError" role="alert" />
+            <UButton
+              v-if="depositDue"
+              :label="`Pay ${formatMoney(depositDue, booking.currency)} deposit`"
+              icon="i-lucide-credit-card"
+              block
+              class="min-h-11"
+              :loading="leaving"
+              @click="payOnline('deposit')"
+            />
+            <UButton
+              v-if="booking.outstandingMinor > depositDue"
+              :label="`Pay ${formatMoney(booking.outstandingMinor, booking.currency)} ${booking.paidMinor ? 'balance' : 'in full'}`"
+              :color="depositDue ? 'neutral' : 'primary'"
+              :variant="depositDue ? 'subtle' : 'solid'"
+              :icon="depositDue ? undefined : 'i-lucide-credit-card'"
+              block
+              class="min-h-11"
+              :disabled="leaving"
+              @click="payOnline('balance')"
+            />
+            <p class="flex gap-2 text-xs text-muted"><UIcon name="i-lucide-lock" class="mt-px size-3.5 shrink-0" /> You pay by card or transfer on Paystack's secure page.</p>
+          </div>
+          <p v-else-if="isOpen && booking.outstandingMinor && !booking.canPayOnline" class="mt-4 text-sm text-muted">
             <template v-if="depositDue">Your deposit has not been received yet. Pay {{ booking.business.name }} directly and quote <span class="whitespace-nowrap text-toned">{{ booking.reference }}</span>; message them if you need their payment details.</template>
-            <template v-else>Pay {{ booking.business.name }} directly. BookFlow does not collect this payment.</template>
+            <template v-else>Pay {{ booking.business.name }} directly.</template>
           </p>
         </AppPanel>
         <AppPanel :title="booking.business.name">

@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import type { AvailabilityDto, PublicBookingDto } from '../../../shared/types/api'
+import type { AvailabilityDto, CheckoutDto, PublicBookingDto } from '../../../shared/types/api'
 import { bookings, businesses, businessSettings, staffMembers } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { verifyBookingToken } from '../../lib/crypto'
@@ -7,6 +7,8 @@ import { notFound } from '../../lib/errors'
 import { getAvailability, type DateRange } from '../availability/service'
 import { getEffectivePlan } from '../billing/limits'
 import { mediaUrl } from '../media/service'
+import { startBookingCheckout } from '../checkout/start'
+import { acceptsOnlinePayment } from '../payouts/service'
 import { getPaymentSummary } from '../payments/service'
 import { changeStatus, rescheduleBooking } from './change'
 import { assertCustomerMay, customerMay } from './policy'
@@ -30,9 +32,10 @@ async function findByToken(ctx: AppContext, token: string) {
 
 export async function getPublicBooking(ctx: AppContext, token: string, now = new Date()): Promise<PublicBookingDto> {
   const { booking, business, settings, staff } = await findByToken(ctx, token)
-  const [payment, plan] = await Promise.all([
+  const [payment, plan, onlinePayment] = await Promise.all([
     getPaymentSummary(ctx.db, business.id, booking.id),
-    getEffectivePlan(ctx.db, business.id)
+    getEffectivePlan(ctx.db, business.id),
+    acceptsOnlinePayment(ctx, business)
   ])
   return {
     reference: booking.reference,
@@ -55,6 +58,7 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
     customerNote: booking.customerNote,
     canCancel: customerMay('cancel', booking, settings, now),
     canReschedule: customerMay('reschedule', booking, settings, now),
+    canPayOnline: onlinePayment && !!booking.customerEmail && booking.status !== 'no_show' && !!payment?.outstandingMinor,
     changeWindowHours: settings.changeWindowHours,
     business: {
       name: business.name,
@@ -106,4 +110,13 @@ export async function reschedulePublicBooking(ctx: AppContext, token: string, st
     businessId: booking.businessId, bookingId: booking.id, actor: { type: 'customer' }, startsAt, staffId: null, now
   })
   return getPublicBooking(ctx, token, now)
+}
+
+export async function payPublicBooking(ctx: AppContext, token: string, pay: 'deposit' | 'balance'): Promise<CheckoutDto> {
+  const { booking, business } = await findByToken(ctx, token)
+  const payment = await getPaymentSummary(ctx.db, business.id, booking.id)
+  if (!payment) throw notFound('Payment')
+  return startBookingCheckout(ctx, {
+    businessId: business.id, currency: business.currency, paymentId: payment.id, customerEmail: booking.customerEmail, pay
+  })
 }

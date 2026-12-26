@@ -129,6 +129,8 @@ function saveDetails(details: Pick<BookingDraft, 'customer' | 'note'>) {
 
 // ───── Submit ─────
 
+const { leaving, pay } = useCheckout()
+const paysDeposit = computed(() => !!business.value?.onlinePayment && !!service.value?.depositMinor)
 const submitting = ref(false)
 const submitError = ref<{ title: string, text: string } | null>(null)
 watch(step, () => {
@@ -136,7 +138,7 @@ watch(step, () => {
 })
 
 async function submit() {
-  if (submitting.value) return
+  if (submitting.value || leaving.value) return
   submitting.value = true
   submitError.value = null
   try {
@@ -145,7 +147,10 @@ async function submit() {
       method: 'POST',
       body: { serviceId, staffId, startsAt: draft.value.startsAt, customer, note, idempotencyKey: idempotencyKey() }
     })
+    const depositNow = paysDeposit.value
     clearDraft()
+    // The booking exists either way, so if the payment page cannot be opened its own page offers to pay.
+    if (depositNow && await pay(`/api/public/bookings/${encodeURIComponent(token)}/pay`, { pay: 'deposit' }).then(() => true, () => false)) return
     // Replace, so "back" does not return to a form that was already sent.
     await navigateTo({ path: `/booking/${token}`, query: { new: '1' } }, { replace: true })
   } catch (error) {
@@ -185,7 +190,7 @@ async function handleFailure(error: unknown) {
 const primaryAction = computed<ButtonProps & { form?: string }>(() => {
   // Lives outside the form (in the bottom bar), so it submits by the form's id.
   if (step.value === 'details') return { label: 'Continue', type: 'submit', form: DETAILS_FORM_ID }
-  if (step.value === 'review') return { label: 'Book appointment', onClick: submit, loading: submitting.value }
+  if (step.value === 'review') return { label: paysDeposit.value ? 'Book and pay deposit' : 'Book appointment', onClick: submit, loading: submitting.value || leaving.value }
   return { label: 'Continue', onClick: goNext, disabled: !restored.value || !reachable[steps.value[stepIndex.value + 1]!]() }
 })
 </script>
@@ -292,7 +297,8 @@ const primaryAction = computed<ButtonProps & { form?: string }>(() => {
             <UIcon name="i-lucide-wallet" class="mt-0.5 size-5 shrink-0 text-primary" />
             <p class="text-toned">
               {{ business.name }} asks for a deposit of <strong class="font-semibold text-highlighted">{{ formatMoney(service.depositMinor, business.currency) }}</strong>.
-              You pay it to them directly, not on this page, and they confirm your booking.
+              <template v-if="paysDeposit">You pay it next, by card or transfer on Paystack's secure page.</template>
+              <template v-else>You pay it to them directly, not on this page, and they confirm your booking.</template>
             </p>
           </div>
           <div v-if="business.cancellationPolicy" class="glass p-4 text-sm sm:p-6">

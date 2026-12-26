@@ -7,16 +7,16 @@ BookFlow keeps two kinds of money apart:
 | Booking payments | A customer pays the business | `payments`, `payment_transactions` |
 | Subscriptions | The business pays BookFlow | `subscriptions`, `subscription_invoices` |
 
-Today both are recorded by hand. No payment gateway is connected, and there is no checkout or gateway webhook endpoint. The parts that must be right before one is added already exist and are tested.
+Both can be paid online through Paystack once its key is set, or recorded by hand.
 
 ## Booking payments
 
 Each booking has one `payments` row. `payment_transactions` is the ledger behind it.
 
-- The ledger is append-only, enforced by a database trigger. A mistake is corrected with a refund entry, never an edit. Only a `pending` gateway entry can still change, once, to its final state.
+- The ledger is append-only, enforced by a database trigger. A mistake is corrected with a refund entry, never an edit.
 - `paid_minor`, `refunded_minor` and `status` are recalculated from succeeded ledger entries inside the transaction that adds one. No endpoint accepts a status.
 - Every ledger write locks the `payments` row first. Two people recording the full amount at the same moment cannot both succeed.
-- A payment cannot exceed the outstanding balance, and a refund cannot exceed paid minus refunded.
+- A payment recorded by hand cannot exceed the outstanding balance, and a refund cannot exceed paid minus refunded.
 - A cancelled booking takes no new payments, shows nothing outstanding, and can still be refunded.
 - Members can record `cash`, `bank_transfer`, `pos` and `other`. `card` is reserved for gateways.
 - Repeating a request with the same `idempotencyKey` returns the existing result. Using the key for another payment, kind or amount is a 409.
@@ -33,7 +33,7 @@ In the payment list, `from` and `to` filter by appointment date. In analytics, r
 - **Services** count unless deleted. **Staff** count while active, so reactivating a calendar needs the same check as adding one.
 - `assertWithinLimit` locks the subscription row, so it must run in the transaction that inserts the new row.
 
-An owner can only *request* a plan. A paid plan starts when the operator confirms the money. A move to free takes effect when the paid period ends. If a paid period ends without renewal, free limits apply immediately and the subscription shows as `past_due`. Nothing the business created is deleted.
+With online checkout, a paid plan starts when the payment is verified. Without it an owner can only *request* a plan, which starts when the operator confirms the money. A move to free takes effect when the paid period ends. If a paid period ends without renewal, free limits apply immediately and the subscription shows as `past_due`. Nothing the business created is deleted.
 
 ### Selling a plan by bank transfer
 
@@ -54,52 +54,69 @@ DATABASE_URL="<direct Neon URL>" pnpm plan:set ada-beauty starter --months 1 --r
 This sets the plan and period, clears the request and records a paid invoice at the list price, in one transaction.
 
 - Renewing the same plan early adds to the time already paid for.
-- Changing plan starts a new period immediately. Unused time on the old plan is not credited.
+- Changing plan this way starts a new period immediately. Unlike an online payment, it does not credit unused time.
 - A reference can be used once per business, so running the command twice does not extend twice.
 - `pnpm plan:set <slug> free` ends a paid plan immediately. No invoice is written.
 
-## Going live with Paystack or Flutterwave
+## Online checkout
 
-What exists in `server/modules/payments`:
+Paystack is connected through `PaymentProvider` (`server/modules/payments/providers/types.ts`). Everything outside `providers/` is independent of the gateway. Without `PAYSTACK_SECRET_KEY` there is no checkout: payments are recorded by hand and plans are requested.
 
-| File | Purpose |
+```
+start.ts    server works out the amount → row in `checkouts` with our reference → hosted payment page
+                                                     │
+webhook ─────────┐                                   ▼
+return page ─────┼─→ confirmCheckout → gateway.verify(reference) → settleCharge (settle.ts)
+cron, 5 minutes ─┘
+```
+
+- The browser sends only `deposit` or `balance`, or a plan id. It never sends an amount.
+- Neither the return page nor the webhook body is believed. Both only name a reference; the facts come from the gateway's API.
+- `settleCharge` locks the checkout, compares amount and currency, and acts once per reference however many reports arrive.
+- Money received is always recorded, even if the booking was cancelled meanwhile, so it can be refunded.
+- When automatic confirmation is on, a pending booking is confirmed once the deposit is covered.
+- The cron looks at an unpaid checkout after about ten minutes, one hour and one day.
+- An open checkout is reused for 30 minutes, so pressing Pay twice leads to the same page.
+
+### Who receives what
+
+The owner connects a bank account under Settings → Online payments. BookFlow creates a Paystack subaccount and stores its code, the bank, the account name and the last four digits. The full number is not stored. All owners get an email when the account changes.
+
+| Part of a booking payment | Goes to |
 |---|---|
-| `providers/types.ts` | `PaymentProvider`, the interface an adapter implements: `initialize`, `verify`, `parseWebhook` |
-| `providers/signatures.ts` | Webhook authenticity checks for both gateways |
-| `settlement.ts` | `openProviderTransaction` stores a pending charge; `settleProviderTransaction` credits a verified one exactly once |
+| BookFlow fee: `plans.online_fee_minor`, at most 5% of the payment | BookFlow |
+| Paystack's fee | Paystack, paid by the business |
+| The rest | The business's bank account |
 
-### Steps
+Fees per payment are Free ₦200, Starter ₦100, Professional ₦50, Business ₦0. Change them with an `UPDATE` on `plans`; the cap is `MAX_ONLINE_FEE_PERCENT` in `shared/utils/payments.ts`. The interface reads both. A plan payment goes entirely to BookFlow.
 
-1. **Get test keys** and add them to `resolveEnv` in `server/lib/env.ts` and to `.env.example`: `PAYSTACK_SECRET_KEY`, or `FLUTTERWAVE_SECRET_KEY` and `FLUTTERWAVE_SECRET_HASH`. In production set them with `wrangler secret put`. They must never reach the browser.
-2. **Write the adapter** in `providers/paystack.ts` or `providers/flutterwave.ts` with `fetch` (no Node SDK, this runs on Workers). Read the gateway's current API reference first.
-   - `initialize` starts a hosted checkout with *our* reference. Card details never touch BookFlow.
-   - `verify` asks the gateway's API for the transaction and converts the result to a `VerifiedCharge`. Paystack amounts are already in kobo. Flutterwave v3 examples show amounts in naira, so multiply by 100 and round; confirm this with a test charge.
-   - `parseWebhook` checks the signature with `providers/signatures.ts` before parsing, then returns the reference.
-3. **Add a checkout endpoint** for customers, for example `POST /api/public/bookings/:token/pay`. Identify the booking from the signed token and rate limit it. Calculate the amount on the server (the deposit, or the outstanding balance), call `openProviderTransaction`, then `initialize`. Never accept an amount from the browser.
-4. **Add the webhook endpoint** at `/api/webhooks/paystack` or `/api/webhooks/flutterwave`. That prefix is exempt from the Origin check because gateways send none. The handler must:
-   1. read the raw body with `readRawBody(event, 'utf8')`;
-   2. call `parseWebhook` and answer 401 if the signature is wrong;
-   3. call `verify(reference)`;
-   4. pass that result, not the webhook body, to `settleProviderTransaction`;
-   5. answer 200 for `settled`, `already_settled` and `ignored`. Log and alert on a `CONFLICT`: the gateway holds money that does not match what was requested.
-5. **Treat the return page as a status page.** The customer coming back proves nothing. The page may trigger the same verify-and-settle path, but must not mark anything paid itself.
-6. **Reconcile.** Webhooks get lost. Add a scheduled task that runs `verify` and `settleProviderTransaction` on `pending` entries older than about 15 minutes.
-7. **Decide how refunds work.** The ledger supports refund entries, but nothing calls a gateway's refund API yet. Until it does, refund in the gateway's dashboard and record it in BookFlow with method `other`.
-8. **Test with test keys**: success, decline then retry, abandoned checkout, the same webhook twice, a forged signature, a changed amount, a booking cancelled while the customer is paying, and a refund.
-9. **Register the webhook URL** in the gateway dashboard, switch to live keys, and make one small real payment and refund.
+A paid plan runs for one month and does not renew by itself. Renewing early adds a month. Changing plan converts the unused time into time of the same value on the new plan.
 
-Subscriptions can later use the same adapter. Store the charge against the subscription, not in `payment_transactions`, which belongs to the business's own customers.
+### Switching it on
 
-### Webhook signatures
+Paystack's documentation could not be opened by the tools used to build this. The adapter follows the types of Paystack's own SDK and published summaries of the documentation, and has been tested only against a stand-in (`tests/e2e/harness/paystack.ts`). Do these steps with **test keys** first:
 
-| Gateway | Header | Check |
-|---|---|---|
-| Paystack | `x-paystack-signature` | hex HMAC-SHA512 of the raw body, keyed with the secret key |
-| Flutterwave v3 | `verif-hash` | equals the secret hash set in the dashboard |
-| Flutterwave v4 | `flutterwave-signature` | base64 HMAC-SHA256 of the raw body, keyed with the secret hash |
+1. `npx wrangler secret put PAYSTACK_SECRET_KEY`, and `PAYSTACK_WEBHOOK_SECRET` if the dashboard shows a webhook signing secret (`whsec_…`).
+2. Set the webhook URL in the Paystack dashboard to `https://<your-domain>/api/webhooks/paystack`.
+3. Connect a bank account to a test business and pay a deposit with a test card.
+4. In the Paystack dashboard, check that the transaction's split shows BookFlow's fee for the main account, the rest for the subaccount, and Paystack's fee charged to the subaccount.
+5. Try a declined card, an abandoned payment and a resend of the webhook.
+6. Repeat with live keys and one small payment and refund.
 
-What to confirm before going live (checked December 2026):
+Both webhook signatures are accepted: `Paystack-Signature` (time-limited, needs `PAYSTACK_WEBHOOK_SECRET`) and the older `x-paystack-signature` (keyed with the secret key).
 
-- **Paystack** is reported to be introducing a second header, `Paystack-Signature`, with a timestamp and a separate signing secret. Paystack's own documentation could not be opened while this was written, so check which header your account sends. Only `x-paystack-signature` is implemented.
-- **Flutterwave v3** is described in Flutterwave's documentation. The hash proves who sent the request but not that the content is intact, which is why step 4 always verifies through the API.
-- **Flutterwave v4** follows third-party descriptions of Flutterwave's scheme, which also report that its own samples disagree. Confirm it against a real test delivery before relying on it.
+### Not included
+
+- **Refunds.** Refund in the Paystack dashboard, then record it in BookFlow with method `other`. Chargebacks are recorded the same way.
+- **Currencies other than NGN** for booking payments.
+- **Automatic renewal** of plans.
+- **Releasing unpaid bookings.** A booking that waits for a deposit holds its time until someone cancels it.
+
+### Adding Flutterwave or Stripe
+
+1. Write `providers/<name>.ts` implementing `PaymentProvider`, with `fetch`. Convert amounts to minor units there; Flutterwave v3 reports naira, not kobo.
+2. Read its keys in `server/lib/env.ts` and return it from `findGateway` in `providers/index.ts`. Choosing a gateway per currency belongs there too. `payout_accounts` holds one account per business, tied to one gateway.
+3. Copy `server/api/webhooks/paystack.post.ts`. The `/api/webhooks/` prefix is exempt from the Origin check.
+4. Run `checkout.test.ts` and `security-payments.test.ts` against a stand-in for it.
+
+Signature checks for Flutterwave v3 (`verif-hash`) and v4 (`flutterwave-signature`) already exist in `providers/signatures.ts`. The v4 one follows third-party descriptions, so confirm it with a real test delivery.

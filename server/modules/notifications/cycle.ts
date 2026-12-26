@@ -1,10 +1,11 @@
 import { lt, sql } from 'drizzle-orm'
 import { requestLimits } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
+import { reconcileCheckouts } from '../checkout/settle'
 import { dispatchEmails } from './dispatch'
 import { queueDueReminders } from './outbox'
 
-export type CycleResult = Record<'reminders' | 'emails' | 'cleanup', unknown>
+export type CycleResult = Record<'payments' | 'reminders' | 'emails' | 'cleanup', unknown>
 
 /** Everything the cron runs. Steps are independent: one failing must not hold back the others. */
 export async function runNotificationCycle(ctx: AppContext): Promise<CycleResult> {
@@ -17,6 +18,8 @@ export async function runNotificationCycle(ctx: AppContext): Promise<CycleResult
     }
   }
   return {
+    // First, so that a payment found now is announced in the same run.
+    payments: await step('payments', () => reconcileCheckouts(ctx)),
     reminders: await step('reminders', () => queueDueReminders(ctx.db)),
     emails: await step('emails', () => dispatchEmails(ctx, { limit: 200 })),
     cleanup: await step('cleanup', async () => {

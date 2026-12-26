@@ -54,7 +54,7 @@ function customerCopy(template: EmailRow['template'], p: BookingEmailPayload): C
   const { name } = p.business
   const hello = greeting(p.customerName)
   const pendingNotice = `Your booking is not confirmed yet. ${name} will review it and you will get another email once it is confirmed.${
-    depositDue(p) ? ` A deposit of ${formatMoney(depositDue(p), p.currency)} is due. Contact ${name} if you are unsure how to pay it.` : ''}`
+    depositDue(p) ? ` A deposit of ${formatMoney(depositDue(p), p.currency)} is due. Open your booking to see how to pay it.` : ''}`
 
   switch (template) {
     case 'booking_pending':
@@ -117,6 +117,17 @@ function ownerCopy(template: EmailRow['template'], p: BookingEmailPayload): Copy
         paragraphs: [`${p.customerName} chose a new time.`],
         notice: p.status === 'pending' ? 'This booking is still waiting for you to confirm it.' : undefined
       }
+    case 'owner_payment_received': {
+      const amount = formatMoney(p.receivedMinor ?? 0, p.currency)
+      return {
+        subject: `${amount} paid online: ${p.customerName}, ${p.serviceName}, ${when}`,
+        heading: `${amount} received`,
+        paragraphs: [`${p.customerName} paid ${amount} online for ${p.serviceName}. It will be settled to your bank account, minus fees.`],
+        notice: p.status === 'pending'
+          ? 'This booking is still waiting for you to confirm it.'
+          : p.status === 'cancelled' ? 'This booking was already cancelled when the payment arrived, so you probably owe the customer a refund.' : undefined
+      }
+    }
     default:
       throw new Error(`Not a business booking template: ${template}`)
   }

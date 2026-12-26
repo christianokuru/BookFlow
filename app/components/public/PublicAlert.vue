@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Coloured frame with neutral text: the theme's coloured text is too faint on light backgrounds. */
-withDefaults(defineProps<{ title: string, description?: string, color?: 'warning' | 'error', icon?: string }>(), {
+withDefaults(defineProps<{ title: string, description?: string, color?: 'warning' | 'error' | 'success', icon?: string }>(), {
   description: undefined, color: 'error', icon: 'i-lucide-circle-alert'
 })
 </script>

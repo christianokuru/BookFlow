@@ -40,14 +40,48 @@ function excess(plan: PlanDto): string[] {
   ].flatMap(({ used, limit, what }) => limit !== null && used > limit ? [`You have ${used} ${what}; ${plan.name} includes ${limit}.`] : [])
 }
 
+const paysOnline = (plan: PlanDto | null) => !!plan?.priceMinor && !!subscription.value?.onlineCheckout
 const choice = ref<PlanDto | null>(null)
 const choiceOpen = computed({ get: () => !!choice.value, set: (isOpen) => { if (!isOpen) choice.value = null } })
 const { pending, error: requestError, run, clearError } = useAction()
 watch(choice, clearError)
 
+const { leaving, pay } = useCheckout()
+const invoicesBefore = ref<number | null>(null)
+watch(subscription, (value) => { invoicesBefore.value ??= value?.invoices.length ?? null })
+const outcome = useCheckoutOutcome(refreshSubscription, () => (subscription.value?.invoices.length ?? 0) > (invoicesBefore.value ?? 0), () => !!subscription.value?.invoices.length)
+
+const dialog = computed(() => {
+  const plan = choice.value
+  const current = subscription.value
+  if (!plan || !current) return { title: '', description: '', confirm: '' }
+  const price = formatMoney(plan.priceMinor, plan.currency)
+  if (paysOnline(plan)) {
+    const isRenewal = plan.id === current.plan.id
+    const credit = !isRenewal && current.plan.priceMinor && current.currentPeriodEnd ? ` The time left on ${current.plan.name} is added as extra days of the same value.` : ''
+    return {
+      title: isRenewal ? `Renew ${plan.name}?` : `Move to ${plan.name}?`,
+      description: `You pay ${price} for one month on Paystack's secure page. ${isRenewal ? 'It is added to the time you have already paid for.' : 'The plan starts as soon as the payment is confirmed.'}${credit} It does not renew by itself.`,
+      confirm: `Pay ${price}`
+    }
+  }
+  return {
+    title: `Request the ${plan.name} plan?`,
+    description: plan.id === 'free'
+      ? 'You keep your current plan until the period you paid for ends, then move to Free.'
+      : `${price} a month. Nothing is charged now. We record your request and activate the plan after your payment is confirmed.`,
+    confirm: 'Send request'
+  }
+})
+const actionLabel = (plan: PlanDto) => {
+  if (!paysOnline(plan)) return isDowngrade(plan) ? 'Request downgrade' : 'Request upgrade'
+  return plan.id === subscription.value?.plan.id ? 'Renew for a month' : isDowngrade(plan) ? `Switch to ${plan.name}` : `Upgrade to ${plan.name}`
+}
+
 async function requestChange() {
   const planId = choice.value?.id
   if (!planId) return
+  if (paysOnline(choice.value)) return run(() => pay(`${api.value}/subscription/checkout`, { planId }))
   const done = await run(async () => {
     subscription.value = await $fetch<SubscriptionDto>(`${api.value}/subscription/change`, { method: 'POST', body: { planId } })
   }, { success: 'Request recorded' })
@@ -72,6 +106,10 @@ const withdraw = () => runWithdraw(async () => {
     </div>
 
     <div v-else class="space-y-6">
+      <UAlert v-if="outcome === 'paid'" role="status" color="success" variant="subtle" icon="i-lucide-circle-check" title="Payment received" :description="`${subscription.plan.name} is active.`" />
+      <UAlert v-else-if="outcome === 'pending'" role="status" color="warning" variant="subtle" icon="i-lucide-hourglass" title="We are confirming your payment" description="This can take a few minutes. You do not need to pay again." />
+      <UAlert v-else-if="outcome === 'unpaid'" role="status" color="warning" variant="subtle" icon="i-lucide-circle-alert" title="Payment not completed" description="Nothing has changed. You can try again below." />
+
       <section v-if="requested" class="glass flex flex-wrap items-center justify-between gap-4 border-warning/40 p-5" aria-label="Pending request">
         <div class="flex min-w-0 items-start gap-3">
           <UIcon name="i-lucide-hourglass" class="mt-0.5 size-5 shrink-0 text-warning" />
@@ -99,8 +137,9 @@ const withdraw = () => runWithdraw(async () => {
       <section aria-labelledby="plans-heading">
         <h2 id="plans-heading" class="text-base font-semibold text-highlighted">Plans</h2>
         <p class="mt-0.5 mb-4 text-sm text-muted">
-          Online payment is not live yet. Requesting a plan charges nothing: we record it and activate the plan once your payment is confirmed.
-          <template v-if="!canChange">Only the owner can request a change.</template>
+          <template v-if="subscription.onlineCheckout">Pay by card or transfer, one month at a time. Your plan starts as soon as the payment is confirmed.</template>
+          <template v-else>Requesting a plan charges nothing: we record it and activate the plan once your payment is confirmed.</template>
+          <template v-if="!canChange"> Only the owner can change the plan.</template>
         </p>
         <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <BillingPlanCard
@@ -109,7 +148,8 @@ const withdraw = () => runWithdraw(async () => {
             :plan="plan"
             :state="planState(plan)"
             :can-change="canChange"
-            :action-label="isDowngrade(plan) ? 'Request downgrade' : 'Request upgrade'"
+            :action-label="actionLabel(plan)"
+            :can-renew="paysOnline(plan)"
             @choose="choice = plan"
           />
         </ul>
@@ -120,12 +160,10 @@ const withdraw = () => runWithdraw(async () => {
 
     <AppConfirmModal
       v-model:open="choiceOpen"
-      :title="`Request the ${choice?.name} plan?`"
-      :description="choice?.id === 'free'
-        ? 'You keep your current plan until the period you paid for ends, then move to Free.'
-        : `${choice ? formatMoney(choice.priceMinor, choice.currency) : ''} a month. Nothing is charged now. We record your request and activate the plan after your payment is confirmed.`"
-      confirm-label="Send request"
-      :loading="pending"
+      :title="dialog.title"
+      :description="dialog.description"
+      :confirm-label="dialog.confirm"
+      :loading="pending || leaving"
       @confirm="requestChange"
     >
       <div v-if="requestError || (choice && excess(choice).length)" class="space-y-3">

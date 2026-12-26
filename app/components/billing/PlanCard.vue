@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PlanDto } from '#shared/types/api'
 
-const props = defineProps<{ plan: PlanDto, state: 'current' | 'requested' | 'available', actionLabel: string, canChange: boolean }>()
+const props = defineProps<{ plan: PlanDto, state: 'current' | 'requested' | 'available', actionLabel: string, canChange: boolean, canRenew: boolean }>()
 defineEmits<{ choose: [] }>()
 
 const amount = (limit: number | null, one: string, many: string) => limit === null ? `Unlimited ${many}` : `${limit} ${limit === 1 ? one : many}`
@@ -9,6 +9,7 @@ const features = computed(() => [
   { label: amount(props.plan.maxBookingsPerMonth, 'booking a month', 'bookings a month'), included: true },
   { label: amount(props.plan.maxServices, 'service', 'services'), included: true },
   { label: amount(props.plan.maxStaff, 'staff calendar', 'staff calendars'), included: true },
+  { label: props.plan.onlineFeeMinor ? `${formatMoney(props.plan.onlineFeeMinor)} per online payment` : 'No fee on online payments', included: true },
   { label: 'Team logins', included: props.plan.features.teamMembers },
   { label: 'Your own brand colour', included: props.plan.features.customBrandColor },
   { label: 'No BookFlow branding', included: props.plan.features.removeBranding }
@@ -32,6 +33,6 @@ const features = computed(() => [
         <span>{{ feature.label }}<span v-if="!feature.included" class="sr-only"> (not included)</span></span>
       </li>
     </ul>
-    <UButton v-if="canChange && state === 'available'" class="mt-auto" block color="neutral" variant="subtle" :label="actionLabel" @click="$emit('choose')" />
+    <UButton v-if="canChange && (state === 'available' || canRenew)" class="mt-auto" block color="neutral" variant="subtle" :label="actionLabel" @click="$emit('choose')" />
   </li>
 </template>

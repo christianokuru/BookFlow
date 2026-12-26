@@ -36,6 +36,8 @@ export interface BookingSnapshot {
 export interface BookingEmailPayload extends BookingSnapshot {
   /** Set on reschedule emails. */
   previousStartsAt?: string
+  /** Set when the email announces an online payment. */
+  receivedMinor?: number
 }
 
 /** Builds a `BookingSnapshot` in SQL. Select it from `snapshotFrom`. */

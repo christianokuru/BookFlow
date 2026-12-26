@@ -16,6 +16,7 @@ export function createTestContext(envOverrides: Partial<AppContext['env']> = {})
       authSecret: 'test-auth-secret-test-auth-secret-32',
       bookingLinkSecret: 'test-link-secret-test-link-secret-32',
       resendBaseUrl: 'http://127.0.0.1:9',
+      paystackBaseUrl: 'http://127.0.0.1:9',
       emailFrom: 'BookFlow <bookings@test.local>',
       isDev: true,
       ...envOverrides

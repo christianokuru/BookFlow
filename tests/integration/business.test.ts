@@ -68,6 +68,27 @@ describe('updateBusiness', () => {
     expect(await updateBusiness(ctx, businessId, {})).toMatchObject({ slug })
   })
 
+  it('keeps every earlier booking link working and reserved', async () => {
+    const { businessId, business } = await seedBusiness(db)
+    const [first, second] = [business.slug, `second-${randomUUID().slice(0, 8)}`]
+    await updateBusiness(ctx, businessId, { slug: second })
+    expect(await getPublicBusiness(ctx, first.toUpperCase())).toMatchObject({ slug: second })
+    expect(await checkSlug(ctx, first)).toMatchObject({ available: false })
+    const other = await seedBusiness(db)
+    await expect(updateBusiness(ctx, other.businessId, { slug: first })).rejects.toMatchObject({ code: 'CONFLICT', fields: { slug: expect.any(String) } })
+    await expect(createBusiness(ctx, other.owner, input(first))).rejects.toMatchObject({ code: 'CONFLICT' })
+    // Its own old link can be taken back.
+    await updateBusiness(ctx, businessId, { slug: first })
+    expect(await getPublicBusiness(ctx, second)).toMatchObject({ slug: first })
+  })
+
+  it('limits how many links one business can reserve', async () => {
+    const { businessId } = await seedBusiness(db)
+    const rename = () => updateBusiness(ctx, businessId, { slug: `r-${randomUUID().slice(0, 8)}` })
+    for (let i = 0; i < 5; i++) await rename()
+    await expect(rename()).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+  })
+
   it('rejects a slug used by another business', async () => {
     const [a, b] = [await seedBusiness(db), await seedBusiness(db)]
     await expect(updateBusiness(ctx, a.businessId, { slug: b.business.slug })).rejects.toMatchObject({ code: 'CONFLICT', fields: { slug: expect.any(String) } })

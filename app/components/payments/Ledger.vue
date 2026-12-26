@@ -6,7 +6,7 @@ defineProps<{ transactions: PaymentTransactionDto[], currency: string }>()
 const { business } = useBusiness()
 
 const details = (entry: PaymentTransactionDto) => [
-  PAYMENT_METHOD_LABELS[entry.method],
+  entry.provider === 'manual' ? PAYMENT_METHOD_LABELS[entry.method] : `Paid online, ${PAYMENT_METHOD_LABELS[entry.method].toLowerCase()}`,
   entry.reference && `Ref ${entry.reference}`,
   entry.recordedByName && `Recorded by ${entry.recordedByName}`
 ].filter(Boolean).join(' · ')

@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { DateTime } from 'luxon'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { ROLES, type Role } from '../../shared/utils/constants'
 import * as s from '../../server/db/schema'
 import { sha256 } from '../../server/lib/crypto'
+import { PAYSTACK_SECRET_KEY, startFakePaystack } from '../e2e/harness/paystack'
 import { seedBusiness } from '../helpers/context'
 import { createSecurityApp } from '../helpers/security-app'
 
-const app = await createSecurityApp()
+const paystack = await startFakePaystack()
+afterAll(paystack.close)
+const app = await createSecurityApp({ PAYSTACK_SECRET_KEY, PAYSTACK_BASE_URL: paystack.url })
 const { db, call, cookieFor, createUser } = app
 const PREFIX = '/api/businesses/:businessId'
 const tomorrow = DateTime.now().setZone('Africa/Lagos').plus({ days: 1 })
@@ -54,6 +57,7 @@ const everyone = { allowed: ROLES } satisfies RouteRule
 const managers = { allowed: ['owner', 'admin'] } satisfies RouteRule
 const ownerOnly = { allowed: ['owner'] } satisfies RouteRule
 const money = () => ({ amountMinor: 100, method: 'cash', idempotencyKey: randomUUID() })
+const bank = () => ({ bankCode: '058', accountNumber: '0123456789' })
 const profile = () => ({ name: 'Taken over' })
 
 /** Written out by hand on purpose: it must not be derived from the permission matrix it checks. */
@@ -95,6 +99,11 @@ const RULES: Record<string, RouteRule> = {
   'GET /payments/:id': managers,
   'POST /payments/:id/transactions': { ...managers, body: money },
   'POST /payments/:id/refunds': { ...managers, body: money },
+  'GET /payout-account': managers,
+  'PUT /payout-account': { ...ownerOnly, body: bank },
+  'DELETE /payout-account': ownerOnly,
+  'GET /payout-account/banks': ownerOnly,
+  'POST /payout-account/resolve': { ...ownerOnly, body: bank },
   'GET /schedule': everyone,
   'PUT /schedule': { ...managers, body: () => ({ days: [] }) },
   'GET /services': everyone,
@@ -110,7 +119,8 @@ const RULES: Record<string, RouteRule> = {
   'DELETE /staff/:staffId': managers,
   'GET /subscription': managers,
   'POST /subscription/change': { ...ownerOnly, body: () => ({ planId: 'free' }) },
-  'DELETE /subscription/change': ownerOnly
+  'DELETE /subscription/change': ownerOnly,
+  'POST /subscription/checkout': { ...ownerOnly, body: () => ({ planId: 'starter' }) }
 }
 
 const fill = (path: string, ids: Record<string, string>) =>

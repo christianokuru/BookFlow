@@ -1,5 +1,5 @@
 import type { AppEnv } from '../../../lib/env'
-import type { AuthEmail, InvitationEmail } from '../auth-email'
+import type { AuthEmail, InvitationEmail, PayoutChangedEmail } from '../auth-email'
 import type { EmailMessage } from '../resend'
 import { greeting, renderEmail, singleLine, type EmailContent } from './layout'
 
@@ -43,5 +43,16 @@ export function buildInvitationEmail(env: AppEnv, input: InvitationEmail): Email
     paragraphs: [`${input.inviterName} invited you to the ${input.businessName} team on BookFlow. ${access}`, `Accept the invitation with this email address: ${input.to}`],
     button: { label: 'Accept invitation', url: input.url },
     footer: 'If you were not expecting this invitation, you can ignore this email.'
+  })
+}
+
+export function buildPayoutChangedEmail(env: AppEnv, { to, businessName, change }: PayoutChangedEmail): EmailMessage {
+  return compose(env, to, `Payout account changed: ${businessName}`, {
+    preview: 'Check that this was you.',
+    heading: 'Your payout account was changed',
+    paragraphs: [change],
+    notice: 'If this was not you, open your payment settings and correct the account now, then change your password.',
+    button: { label: 'Open payment settings', url: `${env.appUrl}/dashboard/settings/payments` },
+    footer: `You receive this because you own ${businessName} on BookFlow.`
   })
 }

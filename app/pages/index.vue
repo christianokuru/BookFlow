@@ -15,15 +15,15 @@ const TRADES = [
 const STEPS = [
   { title: 'Set up your page', text: 'Add your services, prices, deposits and opening hours. You get a short link with your business name.' },
   { title: 'Share the link', text: 'Put it in your Instagram bio, WhatsApp profile or status. Customers need no app and no account.' },
-  { title: 'Confirm and get to work', text: 'Approve each request yourself, or have bookings without a deposit confirmed on the spot.' }
+  { title: 'Confirm and get to work', text: 'Approve each request yourself, or have bookings confirmed on the spot, as soon as any deposit is paid.' }
 ]
 const FAQ = [
-  { question: 'Can customers pay me through BookFlow?', answer: 'Not yet. Your page shows the price and deposit, and customers pay you directly by transfer, cash or POS. You record what came in and BookFlow keeps track of the balance.' },
+  { question: 'Can customers pay me through BookFlow?', answer: 'Yes. Connect your Nigerian bank account and customers can pay the deposit or the full price by card or transfer as they book. Paystack settles it to your account. Cash, transfers and POS still work: record them and the balance updates.' },
   { question: 'Do customers need to create an account?', answer: 'No. They give their name, phone number and email, and get a private link where they can see, move or cancel their booking.' },
   { question: 'Does BookFlow send WhatsApp messages?', answer: 'No. Automatic messages go by email. Your page has a WhatsApp button so customers can reach you, and you can share your booking link in any chat.' },
-  { question: 'Can I approve bookings before they are confirmed?', answer: 'Yes. New bookings wait for your approval by default, and the time is held in the meantime. You can turn on automatic confirmation for services that do not need a deposit.' },
+  { question: 'Can I approve bookings before they are confirmed?', answer: 'Yes. New bookings wait for your approval by default, and the time is held in the meantime. You can turn on automatic confirmation; bookings that need a deposit are then confirmed once it is paid online.' },
   { question: 'Does it work on my phone?', answer: 'Yes. BookFlow runs in the browser on any recent phone, and you can add it to your home screen like an app.' },
-  { question: 'Is the free plan a trial?', answer: 'No, it does not run out. It has monthly limits, which you can see in the plans above, and you can request a bigger plan at any time.' }
+  { question: 'Is the free plan a trial?', answer: 'No, it does not run out. It has monthly limits, which you can see in the plans above, and you can move to a bigger plan at any time.' }
 ]
 </script>
 

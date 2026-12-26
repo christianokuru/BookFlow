@@ -58,6 +58,13 @@ export const businesses = pgTable('businesses', {
   check('businesses_currency_format', sql`${t.currency} ~ '^[A-Z]{3}$'`)
 ])
 
+/** Links a business has used before. They keep leading to it, so nothing it has printed or shared stops working. */
+export const businessSlugAliases = pgTable('business_slug_aliases', {
+  slug: text('slug').primaryKey(),
+  businessId: businessId(),
+  createdAt: createdAt()
+}, t => [index('slug_aliases_business_idx').on(t.businessId)])
+
 export const businessSettings = pgTable('business_settings', {
   businessId: uuid('business_id').primaryKey().references(() => businesses.id, { onDelete: 'cascade' }),
   bookingEnabled: boolean('booking_enabled').notNull().default(true),
@@ -368,6 +375,18 @@ export const paymentTransactions = pgTable('payment_transactions', {
   check('transactions_amount', sql`${t.amountMinor} > 0`)
 ])
 
+/** Where the gateway settles a business's online payments. The full account number stays with the gateway. */
+export const payoutAccounts = pgTable('payout_accounts', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id, { onDelete: 'cascade' }),
+  provider: paymentProviderEnum('provider').notNull(),
+  subaccountCode: text('subaccount_code').notNull(),
+  bankName: text('bank_name').notNull(),
+  accountName: text('account_name').notNull(),
+  accountLast4: text('account_last4').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt()
+}, t => [check('payout_accounts_last4', sql`${t.accountLast4} ~ '^[0-9]{4}$'`)])
+
 // ─────────────────────────── Subscriptions ───────────────────────────
 
 export interface PlanFeatures { removeBranding: boolean, customBrandColor: boolean, teamMembers: boolean }
@@ -383,6 +402,7 @@ export const plans = pgTable('plans', {
   maxServices: integer('max_services'),
   maxStaff: integer('max_staff'),
   features: jsonb('features').$type<PlanFeatures>().notNull(),
+  onlineFeeMinor: money('online_fee_minor').notNull().default(0),
   sortOrder: smallint('sort_order').notNull()
 })
 
@@ -413,6 +433,39 @@ export const subscriptionInvoices = pgTable('subscription_invoices', {
   periodEnd: ts('period_end').notNull(),
   createdAt: createdAt()
 }, t => [index('invoices_business_idx').on(t.businessId, t.createdAt)])
+
+/**
+ * A payment someone was sent to the gateway for: a customer paying for a booking or a business paying
+ * for its plan. The amount stored here is what the verified charge is compared with, and `status`
+ * moves to paid exactly once, in the transaction that hands over what was bought.
+ */
+export const checkouts = pgTable('checkouts', {
+  id: id(),
+  businessId: businessId(),
+  purpose: text('purpose', { enum: ['booking', 'subscription'] }).notNull(),
+  paymentId: uuid('payment_id'),
+  planId: text('plan_id').references(() => plans.id),
+  provider: paymentProviderEnum('provider').notNull(),
+  /** Unguessable: whoever returns from the gateway with it is led to what they paid for. */
+  reference: text('reference').notNull().unique(),
+  amountMinor: money('amount_minor').notNull(),
+  currency: text('currency').notNull(),
+  /** BookFlow's own share of a booking payment. */
+  platformFeeMinor: money('platform_fee_minor').notNull().default(0),
+  /** Hosted payment page. Null until the gateway has accepted the request. */
+  url: text('url'),
+  status: text('status', { enum: ['open', 'paid'] }).notNull().default('open'),
+  paidAt: ts('paid_at'),
+  createdAt: createdAt()
+}, t => [
+  foreignKey({ name: 'checkouts_payment_fk', columns: [t.businessId, t.paymentId], foreignColumns: [payments.businessId, payments.id] }).onDelete('cascade'),
+  index('checkouts_business_idx').on(t.businessId, t.createdAt),
+  index('checkouts_payment_idx').on(t.paymentId),
+  index('checkouts_open_idx').on(t.createdAt).where(sql`${t.status} = 'open'`),
+  check('checkouts_target', sql`(${t.purpose} = 'booking' AND ${t.paymentId} IS NOT NULL AND ${t.planId} IS NULL)
+    OR (${t.purpose} = 'subscription' AND ${t.planId} IS NOT NULL AND ${t.paymentId} IS NULL)`),
+  check('checkouts_amounts', sql`${t.amountMinor} > 0 AND ${t.platformFeeMinor} >= 0 AND ${t.platformFeeMinor} <= ${t.amountMinor}`)
+])
 
 // ─────────────────────────── Notifications ───────────────────────────
 

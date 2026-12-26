@@ -18,6 +18,9 @@ export const PERMISSIONS = {
   'customers:write': ['owner', 'admin', 'staff'],
   'payments:read': ['owner', 'admin'],
   'payments:write': ['owner', 'admin'],
+  'payouts:read': ['owner', 'admin'],
+  // Decides where customers' money goes, so only the owner.
+  'payouts:write': ['owner'],
   'analytics:read': ['owner', 'admin'],
   'notifications:read': ['owner', 'admin'],
   'billing:read': ['owner', 'admin'],

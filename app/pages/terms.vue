@@ -10,7 +10,7 @@ const SECTIONS = [
   },
   {
     heading: 'Payments and refunds',
-    paragraphs: ['BookFlow does not collect payments from customers. Deposits, balances and refunds are settled directly with the business. Amounts shown as received are what the business has recorded.']
+    paragraphs: ['Some businesses take online payments. These are processed by Paystack and settled to the business\'s bank account, minus Paystack\'s fee and the BookFlow fee shown on the business\'s plan. All other payments are made directly to the business, and appear as received once it records them. Refunds are the responsibility of the business, however you paid.']
   },
   {
     heading: 'If you run a business on BookFlow',

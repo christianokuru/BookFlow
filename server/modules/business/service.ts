@@ -8,6 +8,7 @@ import { AppError, notFound, toAppError } from '../../lib/errors'
 import { createDefaultSubscription, getEffectivePlan } from '../billing/limits'
 import { deleteImageIfUnused, mediaUrl, storeImage } from '../media/service'
 import { lockBusiness } from './lock'
+import { assertSlugUnclaimed, ownsSlug, retireSlug } from './slug'
 
 export const MAX_OWNED_BUSINESSES = 5
 const NINE_AM = 9 * 60
@@ -54,7 +55,7 @@ export async function getMe(ctx: AppContext, account: { id: string, name: string
 export async function checkSlug(ctx: AppContext, input: unknown): Promise<{ available: boolean, reason?: string }> {
   const parsed = slugSchema.safeParse(input)
   if (!parsed.success) return { available: false, reason: parsed.error.issues[0]?.message ?? 'Choose another link.' }
-  const [taken] = await ctx.db.select({ id: businesses.id }).from(businesses).where(eq(businesses.slug, parsed.data))
+  const [taken] = await ctx.db.select({ id: businesses.id }).from(businesses).where(ownsSlug(parsed.data))
   return taken ? { available: false, reason: 'That booking link is already taken.' } : { available: true }
 }
 
@@ -71,6 +72,7 @@ export async function createBusiness(
       throw new AppError('FORBIDDEN', `You can own up to ${MAX_OWNED_BUSINESSES} businesses.`)
     }
 
+    await assertSlugUnclaimed(tx, input.slug)
     const [business] = await tx.insert(businesses).values(input).returning()
     const businessId = business!.id
     await tx.insert(businessSettings).values({ businessId })
@@ -101,6 +103,10 @@ export async function updateBusiness(
       if (booking) {
         throw new AppError('CONFLICT', 'The currency cannot change once you have bookings.', { currency: 'Locked because you have bookings' })
       }
+    }
+    if (input.slug && input.slug !== current.slug) {
+      await assertSlugUnclaimed(tx, input.slug, businessId)
+      await retireSlug(tx, businessId, { from: current.slug, to: input.slug })
     }
     const [updated] = await tx.update(businesses).set({ ...input, updatedAt: new Date() }).where(eq(businesses.id, businessId)).returning()
     return toBusinessDto(updated!)

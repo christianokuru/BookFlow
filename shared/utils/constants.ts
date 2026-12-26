@@ -26,7 +26,7 @@ export type BookingStatus = (typeof BOOKING_STATUSES)[number]
 export const PAYMENT_STATUSES = ['unpaid', 'partially_paid', 'paid', 'refunded'] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 
-/** Methods a member may record by hand. Gateway methods are only ever written by verified webhooks. */
+/** Methods a member may record by hand. `card` is only ever written for a charge the gateway has verified. */
 export const MANUAL_PAYMENT_METHODS = ['cash', 'bank_transfer', 'pos', 'other'] as const
 export const PAYMENT_METHODS = [...MANUAL_PAYMENT_METHODS, 'card'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
@@ -43,7 +43,7 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 export const EMAIL_TEMPLATES = [
   'verify_email', 'reset_password', 'member_invitation',
   'booking_pending', 'booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'booking_reminder',
-  'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled'
+  'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled', 'owner_payment_received', 'owner_payout_changed'
 ] as const
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number]
 

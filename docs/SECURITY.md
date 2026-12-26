@@ -38,7 +38,10 @@ Paths are relative to `server/` unless they start with `shared/` or `app/`.
 | Double booking | Exclusion constraint plus a tenant calendar lock | migration `0001`, `modules/bookings` | `security-abuse`, `bookings-constraint`, `e2e/api/journey` |
 | Off-grid, past or foreign bookings | The requested instant must be a slot the server would offer | `modules/availability` | `security-abuse` |
 | Falsified money records | Row lock, trigger against updates, totals derived from the ledger, no status input | `modules/payments`, migration `0001` | `security-abuse`, `payments` |
-| Forged webhook | Svix signature over the raw body with a time limit | `modules/notifications/webhook.ts` | `security-http`, `e2e/api/journey` |
+| Forged webhook | Signature over the raw body, with a time limit (except Paystack's older header) | `modules/notifications/webhook.ts`, `modules/payments/providers` | `security-http`, `security-payments`, `e2e/api/journey` |
+| Faked or repeated online payment | Amount set by the server; every report is checked with the gateway's API for status, amount and currency; settled once under a lock | `modules/checkout` | `security-payments`, `checkout`, `e2e/ui/payments` |
+| Diverting payouts | Owner only; the bank's account name is shown first; all owners are emailed | `modules/payouts` | `security-tenancy`, `checkout` |
+| Taking over an old booking link | Earlier slugs stay reserved, 5 changes in 30 days | `modules/business/slug.ts` | `business` |
 | Script injection | Vue escaping, per-response CSP nonce, escaped JSON-LD | `plugins/csp.ts`, `app/utils/business-seo.ts` | `e2e/api/worker`, `public-pages`; every browser test fails on a CSP violation |
 | Header or markup injection in email | Templates take plain text; control characters and link-like names are removed | `modules/notifications/templates` | `security-abuse`, `email-templates` |
 | SQL injection | Parameterised queries, escaped LIKE patterns | Drizzle, `modules/*` | `security-http` |
@@ -59,6 +62,7 @@ Integration tests are `tests/integration/<name>.test.ts`, unit tests `tests/unit
 | Creating or changing bookings, whole business | 200 an hour |
 | Account emails | 6 an hour per recipient and kind |
 | Sign-up / reset / resend verification | 10 / 5 / 5 an hour per address |
+| Bank account lookups | 20 an hour per user |
 | Public reads | 120 a minute per address, counted at each Cloudflare location |
 
 ## Residual risks
@@ -66,6 +70,9 @@ Integration tests are `tests/integration/<name>.test.ts`, unit tests `tests/unit
 Known, accepted for now, and worth revisiting as the product grows:
 
 - **A booking link is a password in a URL.** Whoever has it can see the customer's details and change the booking. It does not expire and cannot be revoked one by one; rotating `BOOKING_LINK_SECRET` revokes all of them. Request logs contain these URLs, so limit who can read them.
+- **A stolen owner session can change the payout account.** The email to the owner is the only warning; the password is not asked for again. Re-authentication or a delay before the first payout is the next step.
+- **Refunds and chargebacks are not synchronised.** They are made at the gateway and recorded by hand, so the ledger is wrong until someone does.
+- **The Paystack adapter has not run against Paystack.** See [PAYMENTS.md](PAYMENTS.md#switching-it-on).
 - **Limits are per network, not per person.** Someone with many addresses can still guess passwords slowly, hold slots with fake bookings, or use up a free plan's 30 bookings a month. Businesses can turn booking off. The next step is Cloudflare Turnstile on sign-up and public booking. There is no two-factor sign-in.
 - **A public booking is not verified.** Anyone can enter someone else's email address, and that person receives booking emails containing text written by the business. The limits bound the volume, not the content.
 - **Mail limits can be used against a person.** Someone with several addresses can use up a recipient's six reset emails an hour.
@@ -77,7 +84,7 @@ Known, accepted for now, and worth revisiting as the product grows:
 - **Request bodies are read into memory before any check runs**, up to the limit of your Cloudflare plan. Add a WAF rule that blocks large bodies.
 - **`style-src` allows inline styles**, which Nuxt UI needs. Scripts do not have this exception.
 - **Personal data is kept until it is deleted by hand.** There is no self-service export or erasure. Check what privacy law requires of you (NDPA, GDPR).
-- **Dependencies**: `pnpm audit --prod` still lists moderate and low advisories. Some are only fixed in Nuxt 4.
+- **Dependencies**: `pnpm audit --prod` still lists three moderate advisories.
 - **Operators are trusted.** Whoever holds the database URL or Cloudflare access can read and change everything. Use separate accounts with two-factor sign-in.
 - **No external penetration test** has been done.
 

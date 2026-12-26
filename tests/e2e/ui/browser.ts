@@ -56,12 +56,13 @@ export { expect }
 /** Server-rendered pages can be seen before they respond; typing earlier would be lost. */
 export async function visit(page: Page, path: string) {
   const response = await page.goto(path)
-  await page.waitForFunction(() => {
-    const root = document.querySelector<HTMLElement & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }>('#__nuxt')
-    return root?.__vue_app__?.$nuxt?.isHydrating === false
-  })
+  await hydrated(page)
   return response
 }
+export const hydrated = (page: Page) => page.waitForFunction(() => {
+  const root = document.querySelector<HTMLElement & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }>('#__nuxt')
+  return root?.__vue_app__?.$nuxt?.isHydrating === false
+})
 
 export async function signIn(page: Page, email: string, password: string) {
   await visit(page, '/login')

@@ -22,6 +22,8 @@ Queueing in the booking's own transaction means an email exists if and only if t
 | Cancelled | `booking_cancelled` | `owner_booking_cancelled` |
 | Rescheduled | `booking_rescheduled` | `owner_booking_rescheduled` |
 | Reminder | `booking_reminder` | |
+| Paid online | | `owner_payment_received` |
+| Payout account changed | | `owner_payout_changed`, to every owner |
 
 The cancellation reason is only shown to the business. The customer's manage link is derived from `BOOKING_LINK_SECRET` when the email is rendered and never stored. Customer emails for a confirmed booking carry a calendar file.
 
@@ -40,7 +42,7 @@ The cancellation reason is only shown to the business. The customer's manage lin
 
 ## Cron
 
-`notifications:dispatch` runs every 5 minutes: queue due reminders, dispatch, delete expired `request_limits` rows. Each step runs even if another one fails.
+`notifications:dispatch` runs every 5 minutes: look for online payments nobody reported, queue due reminders, dispatch, delete expired `request_limits` rows. Each step runs even if another one fails.
 
 Reminders cover confirmed bookings starting within `reminderHoursBefore` (0 turns them off) that were created at least an hour ago. The key `reminder:<bookingId>:<start>` makes them unique per start time, so a moved booking is reminded again.
 
