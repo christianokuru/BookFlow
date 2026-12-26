@@ -10,7 +10,7 @@ const pendingEmail = usePendingEmail()
 
 const redirect = computed(() => safeRedirect(route.query.redirect, '/onboarding'))
 const state = reactive({ name: '', email: '', password: '' })
-const errorMessage = ref('')
+const errorMessage = ref(googleErrorMessage(route.query.error))
 /** After a failed submit, errors clear while typing: on blur they would move the button being tapped. */
 const attempted = ref(false)
 
@@ -30,6 +30,7 @@ async function submit({ data }: FormSubmitEvent<z.output<typeof registerForm>>) 
 <template>
   <div>
     <AuthHeading title="Create your account" description="Free to start. No card needed." />
+    <AuthGoogle @error="errorMessage = $event" />
     <UForm v-slot="{ loading }" method="post" :schema="registerForm" :state="state" class="space-y-4" @submit="submit" @error="attempted = true">
       <UFormField label="Your name" name="name" :eager-validation="attempted">
         <UInput v-model="state.name" autocomplete="name" size="xl" autofocus />

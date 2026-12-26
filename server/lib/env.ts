@@ -13,6 +13,8 @@ export interface AppEnv {
   paystackSecretKey?: string
   paystackWebhookSecret?: string
   paystackBaseUrl: string
+  /** Without it people sign in with email and password only. */
+  google?: { clientId: string, clientSecret: string }
   isDev: boolean
 }
 
@@ -38,6 +40,8 @@ export function resolveEnv(bindings: CloudflareEnv = {}): AppEnv {
   const databaseUrl = bindings.HYPERDRIVE?.connectionString ?? read('DATABASE_URL')
   if (!databaseUrl) throw new Error('Missing required configuration: HYPERDRIVE binding or DATABASE_URL')
 
+  const [clientId, clientSecret] = [read('GOOGLE_CLIENT_ID'), read('GOOGLE_CLIENT_SECRET')]
+
   return {
     databaseUrl,
     appUrl: required('APP_URL', 'http://localhost:3000').replace(/\/$/, ''),
@@ -50,6 +54,7 @@ export function resolveEnv(bindings: CloudflareEnv = {}): AppEnv {
     paystackSecretKey: read('PAYSTACK_SECRET_KEY'),
     paystackWebhookSecret: read('PAYSTACK_WEBHOOK_SECRET'),
     paystackBaseUrl: read('PAYSTACK_BASE_URL') ?? 'https://api.paystack.co',
+    google: clientId && clientSecret ? { clientId, clientSecret } : undefined,
     isDev
   }
 }

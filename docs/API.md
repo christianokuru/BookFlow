@@ -14,6 +14,7 @@ shapes are the interfaces in `shared/types/api.ts`. Those two folders are the co
 |---|---|---|---|
 | * | `/api/auth/*` | Better Auth (sign-up, sign-in, sign-out, verification, reset) | |
 | GET | `/api/me` | Signed-in user and their businesses | `MeDto` |
+| GET | `/api/sign-in-options` | Public; which sign-in methods are configured | `{ google }` |
 | GET | `/api/slug-available?slug=` | Signed-in; slug check for onboarding | `{ available, reason? }` |
 | POST | `/api/businesses` | `createBusinessInput`; creates tenant, settings, Mon–Sat 9–5 hours, owner membership, owner's staff calendar, free subscription | `BusinessDto` (201) |
 | GET | `/api/invitations/:token` | Invitation preview | `{ businessName, role, email, expiresAt }` |

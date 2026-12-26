@@ -32,6 +32,7 @@ Paths are relative to `server/` unless they start with `shared/` or `app/`.
 | Password guessing | 5 sign-ins a minute per address (IPv6: per /64) | `lib/auth.ts` | `security-auth`, `e2e/api/worker` |
 | Account enumeration | Same answer for known and unknown addresses at sign-up, sign-in and reset | `lib/auth.ts` | `security-auth`, `e2e/ui/account` |
 | Stolen session or password | HttpOnly cookie, Secure on HTTPS, no session cache, a reset ends every session | `lib/auth.ts` | `security-auth`, `e2e/api/journey` |
+| Taking over an account through Google | Only addresses confirmed by Google are linked; a password set before the address was confirmed is deleted; state is tied to the browser; Google's tokens are not stored | `lib/auth.ts` | `security-google` |
 | Open redirect | Better Auth accepts same-origin targets only; the UI checks `?redirect=` itself | `lib/auth.ts`, `app/utils/safe-redirect.ts` | `security-auth`, `e2e/api/worker` |
 | Guessing a booking link | HMAC-SHA256 over the booking id, constant-time comparison | `lib/crypto.ts` | `security-abuse` |
 | Stealing an invitation | Random token stored as a hash, single use, expires, bound to a verified address | `modules/members` | `security-tenancy`, `members` |

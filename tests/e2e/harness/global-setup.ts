@@ -29,6 +29,8 @@ export default async function globalSetup() {
         RESEND_API_KEY: 'test',
         RESEND_BASE_URL: resend.url,
         RESEND_WEBHOOK_SECRET: WEBHOOK_SECRET,
+        GOOGLE_CLIENT_ID: 'e2e-client',
+        GOOGLE_CLIENT_SECRET: 'e2e-google-secret',
         PAYSTACK_SECRET_KEY,
         PAYSTACK_BASE_URL: paystack.url
       }

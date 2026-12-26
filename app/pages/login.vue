@@ -11,7 +11,7 @@ const pendingEmail = usePendingEmail()
 
 const redirect = computed(() => safeRedirect(route.query.redirect))
 const state = reactive({ email: '', password: '' })
-const errorMessage = ref('')
+const errorMessage = ref(googleErrorMessage(route.query.error))
 /** After a failed submit, errors clear while typing: on blur they would move the button being tapped. */
 const attempted = ref(false)
 
@@ -40,6 +40,7 @@ async function submit({ data }: FormSubmitEvent<z.output<typeof loginForm>>) {
 <template>
   <div>
     <AuthHeading title="Sign in" description="Welcome back. Your bookings are waiting." />
+    <AuthGoogle @error="errorMessage = $event" />
     <UForm v-slot="{ loading }" method="post" :schema="loginForm" :state="state" class="space-y-4" @submit="submit" @error="attempted = true">
       <UFormField label="Email" name="email" :eager-validation="attempted">
         <UInput v-model="state.email" type="email" autocomplete="email" inputmode="email" size="xl" autofocus />

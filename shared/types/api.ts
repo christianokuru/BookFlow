@@ -156,3 +156,5 @@ export interface NotificationDto {
   id: string, template: EmailTemplate, recipient: string, status: EmailStatus, attempts: number, lastError: string | null
   bookingId: string | null, createdAt: string, sentAt: string | null
 }
+
+export interface SignInOptionsDto { google: boolean }

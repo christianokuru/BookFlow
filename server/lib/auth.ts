@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { and, eq, exists } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import * as schema from '../db/schema'
 import { sendAuthEmail } from '../modules/notifications/auth-email'
@@ -42,11 +43,43 @@ export function createAuth(ctx: AppContext) {
         ctx.defer(() => sendAuthEmail(ctx, { template: 'verify_email', to: user.email, name: user.name, url }))
       }
     },
+    socialProviders: env.google && {
+      google: {
+        ...env.google,
+        prompt: 'select_account',
+        includeGrantedScopes: false,
+        // Only the redirect flow is used.
+        disableIdTokenSignIn: true
+      }
+    },
+    user: {
+      // A session means the address belongs to the person, however they signed in.
+      validateUserInfo: ({ user, source }) =>
+        source.method === 'oauth' && user.emailVerified !== true ? { error: 'email_not_verified' } : undefined
+    },
+    account: {
+      // `dropUnconfirmedPassword` makes this safe.
+      accountLinking: { requireLocalEmailVerified: false },
+      updateAccountOnSignIn: false
+    },
+    onAPIError: { errorURL: `${env.appUrl}/login` },
+    // Not offered in the interface.
+    disabledPaths: ['/link-social', '/unlink-account', '/get-access-token', '/refresh-token', '/account-info'],
     hooks: { before: validateProfile },
     databaseHooks: {
       user: {
-        create: { before: async user => ({ data: { ...user, ...cleanProfile(user) } }) },
+        create: { before: async user => ({ data: { ...user, ...cleanProfile(user), name: profileName(user) } }) },
         update: { before: async user => ({ data: { ...user, ...cleanProfile(user) } }) }
+      },
+      account: {
+        create: {
+          before: async (account) => {
+            if (account.providerId === 'credential') return
+            await dropUnconfirmedPassword(ctx, account.userId)
+            // Google is only asked who someone is. Its tokens are of no use here, so they are not kept.
+            return { data: { ...account, accessToken: null, refreshToken: null, idToken: null } }
+          }
+        }
       }
     },
     session: {
@@ -62,6 +95,7 @@ export function createAuth(ctx: AppContext) {
       max: 100,
       customRules: {
         '/sign-in/email': { window: 60, max: 5 },
+        '/sign-in/social': { window: 60, max: 10 },
         '/sign-up/email': { window: HOUR, max: 10 },
         '/request-password-reset': { window: HOUR, max: 5 },
         '/reset-password': { window: HOUR, max: 10 },
@@ -98,6 +132,23 @@ const validateProfile = createAuthMiddleware(async (c) => {
 const cleanProfile = (user: { name?: unknown }) => {
   const name = cleanName(user.name)
   return { ...(name && { name }), image: null }
+}
+
+/** Google may send no name, or one longer than the 100 characters allowed at sign-up. */
+const profileName = (user: { name?: unknown, email: string }) =>
+  cleanName(user.name)?.slice(0, 100) || user.email.split('@')[0]!.slice(0, 100)
+
+/**
+ * Anyone can sign up with someone else's address, but not confirm it. When the owner of the address
+ * then arrives through Google the account becomes theirs, so a password set before that must stop working.
+ */
+async function dropUnconfirmedPassword({ db }: AppContext, userId: string): Promise<void> {
+  const { account, user } = schema
+  await db.delete(account).where(and(
+    eq(account.userId, userId),
+    eq(account.providerId, 'credential'),
+    exists(db.select().from(user).where(and(eq(user.id, userId), eq(user.emailVerified, false))))
+  ))
 }
 
 type Auth = ReturnType<typeof createAuth>

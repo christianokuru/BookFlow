@@ -17,7 +17,7 @@
     { "name": "PUBLIC_RATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 120, "period": 60 } }
   ],
   // Secrets (wrangler secret put): BETTER_AUTH_SECRET, BOOKING_LINK_SECRET, RESEND_API_KEY, RESEND_WEBHOOK_SECRET,
-  // PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET
+  // PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
   "vars": {
     "APP_URL": "https://bookflow.okuruchristian.workers.dev",
     "EMAIL_FROM": "BookFlow <bookings@mail.kylva.com>"

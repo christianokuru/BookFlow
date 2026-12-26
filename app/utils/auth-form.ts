@@ -26,5 +26,13 @@ export function authErrorMessage(error: AuthError): string {
   return 'Something went wrong. Please try again.'
 }
 
+/** Explains `?error=` after a return from Google. The value comes from the address bar, so it is never shown itself. */
+export function googleErrorMessage(code: unknown): string {
+  if (typeof code !== 'string' || !code) return ''
+  if (code === 'access_denied') return 'You cancelled the Google sign-in. Try again or use your email.'
+  if (code === 'email_not_verified') return 'Google has not confirmed this email address. Sign up with your email and a password instead.'
+  return 'We could not sign you in with Google. Please try again.'
+}
+
 /** Where the verification email sends people: our page handles errors, then forwards them. */
 export const verificationCallback = (redirect: string) => `/verify-email?verified=1&redirect=${encodeURIComponent(redirect)}`

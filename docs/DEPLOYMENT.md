@@ -38,6 +38,15 @@ npx wrangler secret put PAYSTACK_WEBHOOK_SECRET
 
 The last two switch on online payments. Start with test keys and follow [Switching it on](PAYMENTS.md#switching-it-on). The webhook URL is `https://<your-domain>/api/webhooks/paystack`.
 
+### Google sign-in (optional)
+
+In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application**:
+
+- Authorised JavaScript origin: `APP_URL`
+- Authorised redirect URI: `<APP_URL>/api/auth/callback/google`
+
+Only `openid`, `email` and `profile` are requested. Publish the app under Audience, otherwise only listed test users can sign in. Store both values with `npx wrangler secret put GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A new domain needs its own origin and redirect URI.
+
 ## 5. Deploy
 
 ```bash
@@ -73,6 +82,7 @@ Local development uses `.env` and a local Postgres. For staging, use a Neon bran
 | `BOOKING_LINK_SECRET` | secret | yes | Signs customer booking links |
 | `EMAIL_FROM` | var | yes | Sender on a verified Resend domain |
 | `RESEND_API_KEY` | secret | yes | Without it emails are marked skipped, and nobody can verify an account |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secret | for Google sign-in | Without both, the button is hidden |
 | `RESEND_WEBHOOK_SECRET` | secret | recommended | Verifies delivery webhooks |
 | `PAYSTACK_SECRET_KEY` | secret | for online payments | Without it payments are recorded by hand |
 | `PAYSTACK_WEBHOOK_SECRET` | secret | recommended | Verifies `Paystack-Signature` (`whsec_…`) |
