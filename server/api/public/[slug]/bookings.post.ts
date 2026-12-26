@@ -9,7 +9,10 @@ const HOUR = 3600
 export default defineApiHandler(async ({ event, ctx }) => {
   const slug = (getRouterParam(event, 'slug') ?? '').toLowerCase()
   const input = await readBody(event, publicBookingInput)
-  await enforceLimit(ctx.db, 'booking-ip', clientIp(event), 10, HOUR)
+  // Nigerian mobile networks put many customers behind one address, so the strict limit is per
+  // business and the overall one only stops floods.
+  await enforceLimit(ctx.db, 'booking-ip', `${slug}:${clientIp(event)}`, 10, HOUR)
+  await enforceLimit(ctx.db, 'booking-ip-all', clientIp(event), 60, HOUR)
   await enforceLimit(ctx.db, 'booking-email', `${slug}:${input.customer.email}`, 5, HOUR)
   const created = await createPublicBooking(ctx, slug, input)
   setResponseStatus(event, 201)

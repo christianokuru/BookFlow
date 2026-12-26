@@ -4,6 +4,7 @@ import type { BookingStatus } from '../../../shared/utils/constants'
 import { bookings } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
+import { enforceLimit } from '../../lib/rate-limit'
 import { findBusinessById, forStaff, loadOccupancy, loadSchedule } from '../availability/service'
 import { findFreeStaff } from '../availability/slots'
 import { dispatchEmails } from '../notifications/dispatch'
@@ -72,6 +73,9 @@ export async function rescheduleBooking(ctx: AppContext, input: Target & { start
       now
     }, startsAt)
     if (!candidates.length) throw slotUnavailable()
+    // Every move emails the customer, so an endless back and forth would be a mail bomb. Counted in
+    // the transaction and per side: only real moves count, and neither side can use up the other's.
+    await enforceLimit(tx, 'booking-move', `${actor.type}:${bookingId}`, 10, 24 * 3600)
 
     const endsAt = new Date(startsAt.getTime() + booking.durationMinutes * 60_000)
     const busyUntil = new Date(endsAt.getTime() + booking.bufferMinutes * 60_000)

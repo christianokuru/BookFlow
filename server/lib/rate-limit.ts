@@ -6,9 +6,19 @@ import { getCloudflareEnv } from './env'
 import { AppError } from './errors'
 import { sha256 } from './crypto'
 
+/** An IPv6 subscriber controls a whole /64, so limits apply to the network, not the address. */
+export function rateLimitIdentity(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip
+  const [head = '', tail] = ip.toLowerCase().split('::')
+  const left = head ? head.split(':') : []
+  const right = tail ? tail.split(':') : []
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+
 /** `cf-connecting-ip` is set by Cloudflare and cannot be spoofed by clients. */
 export const clientIp = (event: H3Event) =>
-  getRequestHeader(event, 'cf-connecting-ip') ?? getRequestIP(event) ?? 'unknown'
+  rateLimitIdentity(getRequestHeader(event, 'cf-connecting-ip') ?? getRequestIP(event) ?? 'unknown')
 
 /**
  * Strict, globally consistent limit for unauthenticated writes. Keys are hashed so

@@ -32,7 +32,7 @@ export class AppError extends Error {
 
 export const notFound = (what = 'Resource') => new AppError('NOT_FOUND', `${what} not found.`)
 
-interface PgError { code: string, constraint?: string }
+interface PgError { code: string, message: string, constraint?: string }
 
 /** Finds the Postgres error inside Drizzle's wrapper. */
 export function getPgError(error: unknown): PgError | null {
@@ -55,7 +55,18 @@ export function toAppError(error: unknown): AppError | null {
     return new AppError('CONFLICT', 'That booking link is already taken.', { slug: 'Already taken' })
   }
   if (pg.code === '23505') return new AppError('CONFLICT', 'This already exists.')
+  // Values Postgres cannot store: NUL characters, impossible dates, out-of-range numbers.
+  if (['22021', '22007', '22008', '22003'].includes(pg.code)) return new AppError('VALIDATION_FAILED', 'That contains a value we cannot accept.')
   // Serialization failure / deadlock: safe for the client to retry.
   if (pg.code === '40001' || pg.code === '40P01') return new AppError('CONFLICT', 'Please try again.')
   return null
+}
+
+/** For logs. Drizzle puts query parameters (names, emails, phones) in its messages, so only the database's own summary is kept. */
+export function describeError(error: unknown): string {
+  const pg = getPgError(error)
+  if (pg) return `postgres ${pg.code}${pg.constraint ? ` (${pg.constraint})` : ''}: ${pg.message}`
+  const { query, cause } = (error ?? {}) as { query?: unknown, cause?: unknown }
+  if (query !== undefined) return `query failed: ${cause instanceof Error ? cause.message : 'unknown cause'}`
+  return error instanceof Error ? error.stack ?? error.message : String(error)
 }

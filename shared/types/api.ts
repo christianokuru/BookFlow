@@ -83,7 +83,7 @@ export interface PublicBookingDto {
   priceMinor: number, depositMinor: number, currency: string, paidMinor: number, outstandingMinor: number
   customerName: string, customerEmail: string | null, customerPhone: string | null, customerNote: string | null
   canCancel: boolean, canReschedule: boolean, changeWindowHours: number
-  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, bookingInstructions: string | null, cancellationPolicy: string | null }
+  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
 }
 export interface CreatedBookingDto { token: string, booking: PublicBookingDto }
 

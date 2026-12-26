@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import type { EmailTemplate } from '../../../shared/utils/constants'
 import { emailNotifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
+import { AppError } from '../../lib/errors'
+import { enforceLimit } from '../../lib/rate-limit'
 import { sendEmail, type EmailMessage, type SendResult } from './resend'
 import { buildAuthEmail, buildInvitationEmail } from './templates/account'
 
@@ -28,6 +30,14 @@ const RETRY_DELAYS_MS = [300, 1200]
 const TRY_TIMEOUT_MS = 8_000
 
 export async function sendAuthEmail(ctx: AppContext, email: AuthEmail): Promise<void> {
+  try {
+    // Better Auth limits by IP; this stops many IPs from flooding one inbox.
+    await enforceLimit(ctx.db, 'auth-email', `${email.template}:${email.to.toLowerCase()}`, 6, 3600)
+  } catch (error) {
+    // Silent to the caller, so it cannot be used to probe which addresses exist.
+    if (error instanceof AppError && error.code === 'RATE_LIMITED') return console.warn('[email] recipient limit reached')
+    throw error
+  }
   return sendInline(ctx, email.template, null, buildAuthEmail(ctx.env, email))
 }
 

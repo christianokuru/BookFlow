@@ -36,7 +36,9 @@ export default defineNuxtConfig({
   },
   // Self-host fonts at build time; no third-party requests at runtime.
   fonts: { families: [{ name: 'Inter', provider: 'google', weights: [400, 500, 600, 700] }] },
-  icon: { serverBundle: { collections: ['lucide'] }, clientBundle: { scan: true, sizeLimitKb: 256 } },
+  // Icons ship with the Worker. The defaults on Cloudflare fetch them from a CDN and turn
+  // /api/_nuxt_icon into an open proxy to iconify.design.
+  icon: { fallbackToApi: false, serverBundle: 'local', clientBundle: { scan: true, sizeLimitKb: 256 } },
 
   runtimeConfig: {
     public: { appName: 'BookFlow' }

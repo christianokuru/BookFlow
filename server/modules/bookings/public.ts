@@ -67,6 +67,7 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
       logoUrl: mediaUrl(business.logoAssetId),
       // Same rule as the booking page: custom colours are a plan feature.
       brandColor: plan.features.customBrandColor ? settings.brandColor : DEFAULT_BRAND_COLOR,
+      showBranding: !plan.features.removeBranding,
       bookingInstructions: settings.bookingInstructions,
       cancellationPolicy: settings.cancellationPolicy
     }

@@ -17,7 +17,9 @@ export function formatDuration(minutes: number): string {
   return [h && `${h} hr`, m && `${m} min`].filter(Boolean).join(' ') || '0 min'
 }
 
+/** Named zones only. Offsets such as "+01:00" mean opposite things to Luxon and Postgres. */
 export function isValidTimezone(tz: string): boolean {
+  if (!/^[A-Za-z]/.test(tz)) return false
   try {
     new Intl.DateTimeFormat('en', { timeZone: tz })
     return true

@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { createDb, type Db } from '../db/client'
+import { describeError } from './errors'
 import { getCloudflareEnv, resolveEnv, type AppEnv } from './env'
 
 /** Everything a service needs, independent of HTTP. Tests and cron build it directly. */
@@ -29,7 +30,7 @@ export function useAppContext(event: H3Event): AppContext {
     db,
     env,
     defer: (task) => {
-      pending.push(Promise.resolve().then(task).catch(error => console.error('[deferred]', error)))
+      pending.push(Promise.resolve().then(task).catch(error => console.error('[deferred]', describeError(error))))
     }
   }
   states.set(event, { ctx, close, pending })
@@ -55,7 +56,7 @@ export async function withAppContext<T>(env: AppEnv, run: (ctx: AppContext) => P
   const { db, close } = createDb(env.databaseUrl)
   const pending: Promise<unknown>[] = []
   try {
-    const result = await run({ db, env, defer: task => void pending.push(task().catch(error => console.error('[deferred]', error))) })
+    const result = await run({ db, env, defer: task => void pending.push(task().catch(error => console.error('[deferred]', describeError(error)))) })
     await Promise.all(pending)
     return result
   } finally {

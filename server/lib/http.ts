@@ -4,7 +4,7 @@ import { can, type Permission } from '../../shared/utils/permissions'
 import type { Role } from '../../shared/utils/constants'
 import { getSession, type SessionUser } from './auth'
 import { useAppContext, type AppContext } from './context'
-import { AppError, notFound, toAppError } from './errors'
+import { AppError, describeError, notFound, toAppError } from './errors'
 import { resolveMembership } from './tenancy'
 
 export interface ApiScope { event: H3Event, ctx: AppContext }
@@ -26,7 +26,8 @@ export function defineApiHandler<T>(handler: (scope: ApiScope) => Promise<T>) {
         })
       }
       if (error && typeof error === 'object' && 'statusCode' in error && Number(error.statusCode) < 500) throw error
-      console.error('[api]', event.method, event.path.split('?')[0], error)
+      // The route pattern, not the path: paths contain booking tokens.
+      console.error('[api]', event.method, event.context.matchedRoute?.path, describeError(error))
       throw createError({ statusCode: 500, message: 'Something went wrong.', data: { code: 'INTERNAL', message: 'Something went wrong.' } })
     }
   })

@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import type { H3Event } from 'h3'
 import * as schema from '../db/schema'
 import { sendAuthEmail } from '../modules/notifications/auth-email'
@@ -41,6 +42,13 @@ export function createAuth(ctx: AppContext) {
         ctx.defer(() => sendAuthEmail(ctx, { template: 'verify_email', to: user.email, name: user.name, url }))
       }
     },
+    hooks: { before: validateProfile },
+    databaseHooks: {
+      user: {
+        create: { before: async user => ({ data: { ...user, ...cleanProfile(user) } }) },
+        update: { before: async user => ({ data: { ...user, ...cleanProfile(user) } }) }
+      }
+    },
     session: {
       expiresIn: 7 * 24 * HOUR,
       updateAge: 24 * HOUR,
@@ -71,6 +79,25 @@ export function createAuth(ctx: AppContext) {
     logger: { level: 'error' },
     telemetry: { enabled: false }
   })
+}
+
+const cleanName = (name: unknown) => typeof name === 'string' ? name.replace(/\p{Cc}/gu, ' ').trim() : undefined
+
+/**
+ * Better Auth stores any name and image it is given; both end up in emails and on other people's
+ * screens. Checked before the address is looked up, so the answer never reveals whether it exists.
+ */
+const validateProfile = createAuthMiddleware(async (c) => {
+  if (c.path !== '/sign-up/email' && c.path !== '/update-user') return
+  const { name } = (c.body ?? {}) as { name?: unknown }
+  if (name === undefined && c.path === '/update-user') return
+  const cleaned = cleanName(name)
+  if (!cleaned || cleaned.length > 100) throw new APIError('BAD_REQUEST', { message: 'Enter a name of up to 100 characters.' })
+})
+
+const cleanProfile = (user: { name?: unknown }) => {
+  const name = cleanName(user.name)
+  return { ...(name && { name }), image: null }
 }
 
 type Auth = ReturnType<typeof createAuth>

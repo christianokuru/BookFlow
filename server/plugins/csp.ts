@@ -1,5 +1,9 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { setResponseHeader } from 'h3'
+
+/** Nuxt UI adds this in the browser on client-rendered pages, where no nonce can reach it. Allowed by content. */
+const NUXT_UI_CLEANUP = 'document.head.removeChild(document.querySelector(\'[data-nuxt-ui-colors]\'))'
+const cleanupHash = createHash('sha256').update(NUXT_UI_CLEANUP).digest('base64')
 
 /** Per-response nonce: only scripts rendered by the app run, so injected markup stays inert. */
 export default defineNitroPlugin((nitro) => {
@@ -15,7 +19,7 @@ export default defineNitroPlugin((nitro) => {
 
     setResponseHeader(event, 'Content-Security-Policy', [
       'default-src \'self\'',
-      `script-src 'self' 'nonce-${nonce}'`,
+      `script-src 'self' 'nonce-${nonce}' 'sha256-${cleanupHash}'`,
       // Nuxt UI writes theme colours and component positions as inline styles.
       'style-src \'self\' \'unsafe-inline\'',
       'img-src \'self\' data: blob:',
