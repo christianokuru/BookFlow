@@ -17,7 +17,7 @@ npx wrangler login
 npx wrangler hyperdrive create bookflow --connection-string="<direct Neon URL>" --caching-disabled
 ```
 
-Put the returned id in `wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`. Keep `--caching-disabled`: the default 60-second cache would serve revoked sessions and taken time slots.
+`wrangler.jsonc` already holds the id of the production connection. For another account or environment, replace it with the returned id. Keep `--caching-disabled`: the default 60-second cache would serve revoked sessions and taken time slots.
 
 ## 3. Resend
 

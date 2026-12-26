@@ -10,7 +10,7 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   // Create with: wrangler hyperdrive create bookflow --connection-string="<neon DIRECT url>" --caching-disabled
   // Caching MUST be disabled: availability, sessions and permissions need fresh reads.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "d508f3206b894d7ba09e8c76f4b41bde" }],
   "ratelimits": [
     { "name": "PUBLIC_RATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 120, "period": 60 } }
   ],
