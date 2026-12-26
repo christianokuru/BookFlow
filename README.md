@@ -1,0 +1,42 @@
+# BookFlow
+
+Online booking for appointment-based businesses: makeup artists, barbers, photographers, tutors, cleaners. Each business gets a public page (`/ada-beauty`) where customers book without an account, and a dashboard for bookings, customers, payments and analytics.
+
+**Stack:** Nuxt 3, Nuxt UI 3, Tailwind 4, Better Auth, Drizzle, Neon PostgreSQL through Hyperdrive, Resend, Cloudflare Workers.
+
+## Run it locally
+
+Needs Node 22.12+, pnpm and PostgreSQL 14+ with the `btree_gist` extension.
+
+```bash
+pnpm install
+cp .env.example .env        # set DATABASE_URL to a local database
+pnpm db:migrate
+pnpm db:seed                # optional demo business, local databases only
+pnpm dev
+```
+
+The seed creates `demo@bookflow.test` / `demo-password-1` and the page `/ada-beauty`. Without a Resend key, emails (including the verification link) are printed in the terminal.
+
+`pnpm db:migrate` and `pnpm db:seed` read `DATABASE_URL` from the shell: `export $(grep ^DATABASE_URL .env)`.
+
+To run the production build in the real Workers runtime, copy the app and email variables into `.dev.vars`, export `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, then `pnpm build && pnpm preview`.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` | Static checks |
+| `pnpm test:unit` / `pnpm test:integration` | Vitest; integration needs Postgres on `localhost:5433` or `TEST_DATABASE_URL` |
+| `pnpm build && pnpm test:e2e` | Playwright against the built Worker |
+| `pnpm db:generate` / `pnpm db:migrate` | Create / apply migrations |
+| `pnpm plan:set <slug> <plan> --months 1 --reference <ref>` | Activate a plan after a bank transfer |
+| `pnpm run deploy` | Build and deploy |
+
+## Documentation
+
+[Architecture](docs/ARCHITECTURE.md) · [Engineering standards](docs/ENGINEERING.md) · [Database and ER diagram](docs/DATABASE.md) · [API](docs/API.md) · [Authentication](docs/AUTHENTICATION.md) · [Security](docs/SECURITY.md) · [Payments](docs/PAYMENTS.md) · [Notifications](docs/NOTIFICATIONS.md) · [Testing](docs/TESTING.md) · [Deployment and environment variables](docs/DEPLOYMENT.md)
+
+## Not included yet
+
+Online payment (Paystack and Flutterwave are prepared, see [Payments](docs/PAYMENTS.md)), per-staff working hours, and recurring appointments.
