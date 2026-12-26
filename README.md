@@ -2,6 +2,8 @@
 
 Online booking for appointment-based businesses: makeup artists, barbers, photographers, tutors, cleaners. Each business gets a public page (`/ada-beauty`) where customers book without an account, and a dashboard for bookings, customers, payments and analytics.
 
+**Live:** https://bookflow.okuruchristian.workers.dev, deployed by Cloudflare on every push to `main`.
+
 **Stack:** Nuxt 4, Nuxt UI 4, Tailwind 4, Better Auth, Drizzle, Neon PostgreSQL through Hyperdrive, Resend, Cloudflare Workers.
 
 ## Run it locally
