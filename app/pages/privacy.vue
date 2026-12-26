@@ -1,0 +1,67 @@
+<script setup lang="ts">
+const SECTIONS = [
+  {
+    heading: 'Who is responsible for what',
+    paragraphs: [
+      'Businesses use BookFlow to take bookings. When you book with one of them, that business decides why your details are needed and how they are used. BookFlow stores and processes them on the business\'s behalf.',
+      'For business accounts and team logins, BookFlow is responsible for the data itself.'
+    ]
+  },
+  {
+    heading: 'When you make a booking',
+    paragraphs: ['You do not need an account. We store what you enter and what follows from it:'],
+    list: [
+      'Your name, phone number, email address and any note you add.',
+      'The service, time, price and status of each booking, with a history of changes.',
+      'Payments the business records against your booking. BookFlow never sees card or bank account details.',
+      'Notes the business writes about you as a customer. Ask the business if you want to see them.'
+    ]
+  },
+  {
+    heading: 'When you have a business account',
+    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.']
+  },
+  {
+    heading: 'Cookies and storage on your device',
+    paragraphs: ['There are no advertising or analytics trackers. BookFlow only uses what it needs to work:'],
+    list: [
+      'A sign-in cookie for business accounts, and one that remembers which business you last opened.',
+      'Your light or dark mode choice.',
+      'An unfinished booking, kept in the browser tab until you send it or close the tab.'
+    ]
+  },
+  {
+    heading: 'Who else handles the data',
+    paragraphs: ['We use a small number of providers to run the service. They may process data outside your country.'],
+    list: [
+      'Cloudflare, which hosts the application and protects it from abuse.',
+      'Neon, which hosts the database.',
+      'Resend, which delivers emails.'
+    ]
+  },
+  {
+    heading: 'Links that leave BookFlow',
+    paragraphs: ['Booking pages can link to WhatsApp, Google Maps and Google Calendar. Nothing is sent to them until you follow a link, and your private booking link is never included.']
+  },
+  {
+    heading: 'Your booking link',
+    paragraphs: ['The link in your confirmation email opens your booking without a password. Anyone who has it can view, move or cancel the booking, so keep it private.']
+  },
+  {
+    heading: 'How long data is kept, and your rights',
+    paragraphs: [
+      'Booking and customer records are kept while the business uses BookFlow, because they are part of its records.',
+      'You can ask for a copy of your data, or ask for it to be corrected or deleted. For a booking, contact the business first: its details are on its booking page. In Nigeria these rights come from the Nigeria Data Protection Act 2023, and you may complain to the Nigeria Data Protection Commission.'
+    ]
+  }
+]
+</script>
+
+<template>
+  <MarketingLegalPage
+    title="Privacy"
+    summary="What BookFlow stores when you book an appointment or run a business with it, why, and who can see it."
+    updated="26 December 2026"
+    :sections="SECTIONS"
+  />
+</template>

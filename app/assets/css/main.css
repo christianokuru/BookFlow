@@ -29,6 +29,9 @@
   --aurora-2: rgb(34 211 238 / 0.14);
 }
 
+/* One step darker than the default so white text on primary buttons meets AA contrast. */
+.light { --ui-primary: var(--ui-color-primary-600); }
+
 .dark {
   --ui-bg: var(--color-ink-950);
   --ui-bg-muted: #10131f;
