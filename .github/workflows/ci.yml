@@ -26,17 +26,17 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env: { POSTGRES_PASSWORD: postgres }
-        ports: ['5433:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      # Not a `services` container: those cannot take server arguments, and the concurrency
+      # tests need more connections than the default 100.
+      - name: Start Postgres
+        run: |
+          docker run -d --name postgres -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17 -c max_connections=300
+          timeout 60 sh -c 'until docker exec postgres pg_isready -h 127.0.0.1; do sleep 1; done'
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build

@@ -9,10 +9,10 @@
 
 ## Setup
 
-Postgres 17 with `btree_gist` available, on port 5433 by default:
+Postgres 17 with `btree_gist` available, on port 5433 by default. The concurrency tests need more than the default 100 connections:
 
 ```bash
-docker run -d --name bookflow-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17
+docker run -d --name bookflow-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17 -c max_connections=300
 pnpm exec playwright install chromium
 ```
 
