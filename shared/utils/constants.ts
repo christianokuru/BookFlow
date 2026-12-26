@@ -1,0 +1,73 @@
+export const BUSINESS_CATEGORIES = [
+  'makeup_artist', 'photographer', 'barber', 'hairstylist', 'event_decorator',
+  'cleaning', 'tutor', 'personal_trainer', 'beauty', 'other'
+] as const
+export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number]
+
+export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategory, string> = {
+  makeup_artist: 'Makeup artist',
+  photographer: 'Photographer',
+  barber: 'Barber',
+  hairstylist: 'Hairstylist',
+  event_decorator: 'Event decorator',
+  cleaning: 'Cleaning business',
+  tutor: 'Private tutor',
+  personal_trainer: 'Personal trainer',
+  beauty: 'Beauty professional',
+  other: 'Other'
+}
+
+export const ROLES = ['owner', 'admin', 'staff'] as const
+export type Role = (typeof ROLES)[number]
+
+export const BOOKING_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed', 'no_show'] as const
+export type BookingStatus = (typeof BOOKING_STATUSES)[number]
+
+export const PAYMENT_STATUSES = ['unpaid', 'partially_paid', 'paid', 'refunded'] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+
+/** Methods a member may record by hand. Gateway methods are only ever written by verified webhooks. */
+export const MANUAL_PAYMENT_METHODS = ['cash', 'bank_transfer', 'pos', 'other'] as const
+export const PAYMENT_METHODS = [...MANUAL_PAYMENT_METHODS, 'card'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+export const PAYMENT_PROVIDERS = ['manual', 'paystack', 'flutterwave'] as const
+export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number]
+
+export const PLAN_IDS = ['free', 'starter', 'professional', 'business'] as const
+export type PlanId = (typeof PLAN_IDS)[number]
+
+export const SUBSCRIPTION_STATUSES = ['active', 'past_due', 'cancelled'] as const
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
+
+export const EMAIL_TEMPLATES = [
+  'verify_email', 'reset_password', 'member_invitation',
+  'booking_pending', 'booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'booking_reminder',
+  'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled'
+] as const
+export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number]
+
+export const EMAIL_STATUSES = ['queued', 'sending', 'sent', 'delivered', 'bounced', 'complained', 'failed', 'skipped'] as const
+export type EmailStatus = (typeof EMAIL_STATUSES)[number]
+
+export const CURRENCIES = ['NGN', 'GHS', 'KES', 'ZAR', 'USD', 'GBP', 'EUR'] as const
+export type Currency = (typeof CURRENCIES)[number]
+
+/** Slugs live at the URL root (/ada-beauty), so anything the app routes itself is reserved. */
+export const RESERVED_SLUGS = new Set([
+  'api', 'app', 'admin', 'administrator', 'about', 'account', 'assets', 'auth', 'billing', 'blog', 'book', 'booking', 'bookings',
+  'bookflow', 'business', 'businesses', 'contact', 'dashboard', 'demo', 'docs', 'explore', 'features', 'forgot-password', 'help',
+  'home', 'icon', 'invite', 'invitations', 'legal', 'login', 'logout', 'manage', 'media', 'offline', 'onboarding', 'pricing',
+  'privacy', 'register', 'reset-password', 'robots', 'security', 'settings', 'signin', 'signup', 'sitemap', 'static', 'status',
+  'support', 'terms', 'verify-email', 'www', '_nuxt', '__nuxt', 'sw', 'workbox', 'manifest'
+])
+
+export const WEEKDAYS = [
+  { value: 1, label: 'Monday', short: 'Mon' },
+  { value: 2, label: 'Tuesday', short: 'Tue' },
+  { value: 3, label: 'Wednesday', short: 'Wed' },
+  { value: 4, label: 'Thursday', short: 'Thu' },
+  { value: 5, label: 'Friday', short: 'Fri' },
+  { value: 6, label: 'Saturday', short: 'Sat' },
+  { value: 7, label: 'Sunday', short: 'Sun' }
+] as const

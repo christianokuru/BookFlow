@@ -1,0 +1,54 @@
+import type { H3Event } from 'h3'
+
+export interface AppEnv {
+  databaseUrl: string
+  appUrl: string
+  authSecret: string
+  bookingLinkSecret: string
+  resendApiKey?: string
+  resendBaseUrl: string
+  resendWebhookSecret?: string
+  emailFrom: string
+  isDev: boolean
+}
+
+export interface CloudflareEnv {
+  HYPERDRIVE?: { connectionString: string }
+  PUBLIC_RATE_LIMITER?: { limit: (options: { key: string }) => Promise<{ success: boolean }> }
+  [key: string]: unknown
+}
+
+const DEV_SECRET = 'development-only-secret-do-not-use-in-production'
+
+export function resolveEnv(bindings: CloudflareEnv = {}): AppEnv {
+  const read = (key: string): string | undefined => {
+    const value = bindings[key] ?? process.env[key]
+    return typeof value === 'string' && value ? value : undefined
+  }
+  const isDev = import.meta.dev === true || process.env.NODE_ENV === 'test'
+  const required = (key: string, devFallback?: string) => {
+    const value = read(key) ?? (isDev ? devFallback : undefined)
+    if (!value) throw new Error(`Missing required configuration: ${key}`)
+    return value
+  }
+  const databaseUrl = bindings.HYPERDRIVE?.connectionString ?? read('DATABASE_URL')
+  if (!databaseUrl) throw new Error('Missing required configuration: HYPERDRIVE binding or DATABASE_URL')
+
+  return {
+    databaseUrl,
+    appUrl: required('APP_URL', 'http://localhost:3000').replace(/\/$/, ''),
+    authSecret: required('BETTER_AUTH_SECRET', DEV_SECRET),
+    bookingLinkSecret: required('BOOKING_LINK_SECRET', DEV_SECRET),
+    resendApiKey: read('RESEND_API_KEY'),
+    resendBaseUrl: read('RESEND_BASE_URL') ?? 'https://api.resend.com',
+    resendWebhookSecret: read('RESEND_WEBHOOK_SECRET'),
+    emailFrom: required('EMAIL_FROM', 'BookFlow <bookings@localhost>'),
+    isDev
+  }
+}
+
+export const getCloudflareEnv = (event: H3Event): CloudflareEnv =>
+  (event.context.cloudflare?.env as CloudflareEnv | undefined)
+  // Set by the Nitro Cloudflare preset; covers nested calls that lose the event context.
+  ?? (globalThis as { __env__?: CloudflareEnv }).__env__
+  ?? {}

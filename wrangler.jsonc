@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bookflow",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": ".output/public", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "placement": { "mode": "smart" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Create with: wrangler hyperdrive create bookflow --connection-string="<neon DIRECT url>" --caching-disabled
+  // Caching MUST be disabled: availability, sessions and permissions need fresh reads.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+  "ratelimits": [
+    { "name": "PUBLIC_RATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Secrets (wrangler secret put): BETTER_AUTH_SECRET, BOOKING_LINK_SECRET, RESEND_API_KEY, RESEND_WEBHOOK_SECRET
+  "vars": {
+    "APP_URL": "https://bookflow.okuruchristian.workers.dev",
+    "EMAIL_FROM": "BookFlow <bookings@example.com>"
+  }
+}
