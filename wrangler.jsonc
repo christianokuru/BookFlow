@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": ".output/public", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Turn off once a custom domain is set up.
+  "workers_dev": true,
   "placement": { "mode": "smart" },
   "triggers": { "crons": ["*/5 * * * *"] },
   // Create with: wrangler hyperdrive create bookflow --connection-string="<neon DIRECT url>" --caching-disabled
@@ -18,6 +20,6 @@
   // PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET
   "vars": {
     "APP_URL": "https://bookflow.okuruchristian.workers.dev",
-    "EMAIL_FROM": "BookFlow <bookings@example.com>"
+    "EMAIL_FROM": "BookFlow <bookings@mail.kylva.com>"
   }
 }

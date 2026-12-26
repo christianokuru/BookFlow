@@ -44,6 +44,8 @@ The last two switch on online payments. Start with test keys and follow [Switchi
 npm run deploy
 ```
 
+Or let Cloudflare deploy every push to `main`: Workers → bookflow → Settings → Builds → connect the repository, with build command `npm run build` and deploy command `npx wrangler deploy`. Migrations are not part of it: run `npm run db:migrate` before pushing code that needs them.
+
 ## 6. Check
 
 - Register, follow the emailed link, finish onboarding, and book yourself from a phone.
