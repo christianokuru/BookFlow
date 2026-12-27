@@ -8,6 +8,8 @@ import { bookings, checkouts, plans } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
 import { getEffectivePlan } from '../billing/limits'
+import { lockBusiness } from '../business/lock'
+import { assertNotSuspended } from '../business/suspension'
 import { findPayoutAccount } from '../payouts/service'
 import { lockPayment } from '../payments/ledger'
 import { requireGateway } from '../payments/providers'
@@ -72,12 +74,14 @@ async function openCheckout(
   const gateway = requireGateway(ctx.env)
   const { reused, checkout } = await ctx.db.transaction(async (tx) => {
     const draft = await prepare(tx)
+    assertNotSuspended(await lockBusiness(tx, draft.businessId))
     const [open] = await tx.select().from(checkouts).where(and(
       eq(checkouts.businessId, draft.businessId),
       eq(checkouts.purpose, draft.purpose),
       draft.purpose === 'booking' ? eq(checkouts.paymentId, draft.paymentId) : undefined,
       draft.purpose === 'subscription' ? eq(checkouts.planId, draft.planId) : undefined,
       eq(checkouts.provider, gateway.name),
+      eq(checkouts.isTest, gateway.isTest),
       eq(checkouts.amountMinor, draft.amountMinor),
       eq(checkouts.status, 'open'),
       isNotNull(checkouts.url),
@@ -85,7 +89,7 @@ async function openCheckout(
     )).orderBy(desc(checkouts.createdAt)).limit(1)
     if (open) return { reused: true, checkout: open }
     // Letters, digits and hyphens only: gateways restrict what a reference may contain.
-    const [created] = await tx.insert(checkouts).values({ ...draft, provider: gateway.name, reference: `bf-${randomUUID()}` }).returning()
+    const [created] = await tx.insert(checkouts).values({ ...draft, provider: gateway.name, isTest: gateway.isTest, reference: `bf-${randomUUID()}` }).returning()
     return { reused: false, checkout: created! }
   })
   if (reused) return { url: checkout.url! }

@@ -44,7 +44,7 @@ export const EMAIL_TEMPLATES = [
   'verify_email', 'reset_password', 'member_invitation',
   'booking_pending', 'booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'booking_reminder',
   'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled', 'owner_payment_received', 'owner_payout_changed',
-  'owner_verification', 'operator_verification'
+  'owner_verification', 'operator_verification', 'owner_account_notice'
 ] as const
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number]
 
@@ -63,6 +63,17 @@ export const ID_TYPE_LABELS: Record<IdType, string> = {
 }
 /** Paid once, for the check itself. */
 export const VERIFICATION_FEE = { amountMinor: 500_000, currency: 'NGN' } as const
+
+/** What the people who run BookFlow have done to a business, kept as its history. */
+export const OPERATOR_ACTIONS = [
+  'suspended', 'reinstated', 'plan_changed', 'note', 'verification_approved', 'verification_returned', 'verification_refused'
+] as const
+export type OperatorAction = (typeof OPERATOR_ACTIONS)[number]
+/** Groups of vendors worth looking at. What puts a vendor in one is defined in server/modules/admin/vendors.ts. */
+export const VENDOR_SEGMENTS = ['all', 'paid', 'ending', 'upgrade', 'quiet', 'stuck', 'verified', 'suspended'] as const
+export type VendorSegment = (typeof VENDOR_SEGMENTS)[number]
+/** BookFlow's own books are kept in Lagos time and naira. */
+export const PLATFORM = { timezone: 'Africa/Lagos', currency: 'NGN' } as const
 
 export const CURRENCIES = ['NGN', 'GHS', 'KES', 'ZAR', 'USD', 'GBP', 'EUR'] as const
 export type Currency = (typeof CURRENCIES)[number]

@@ -6,13 +6,16 @@ import { AppError, notFound } from '../../lib/errors'
 export type LimitKind = 'bookings' | 'services' | 'staff'
 type Plan = typeof plans.$inferSelect
 
+/** The same rule for a query that already has the `subscriptions` row. */
+export const activePlanId = sql<string>`CASE WHEN ${subscriptions.currentPeriodEnd} IS NULL OR ${subscriptions.currentPeriodEnd} > now() THEN ${subscriptions.planId} ELSE 'free' END`
+
+/** Start of the month that counts for the booking limit, for a query that has the `businesses` row. */
+export const monthStart = sql`date_trunc('month', now() AT TIME ZONE ${businesses.timezone}) AT TIME ZONE ${businesses.timezone}`
+
 /** The plan whose limits apply right now: a paid plan whose period has passed falls back to free. */
 export async function getEffectivePlan(db: Executor, businessId: string): Promise<Plan> {
-  const activePlanId = sql`(
-    SELECT CASE WHEN ${subscriptions.currentPeriodEnd} IS NULL OR ${subscriptions.currentPeriodEnd} > now() THEN ${subscriptions.planId} END
-    FROM ${subscriptions} WHERE ${subscriptions.businessId} = ${businessId}
-  )`
-  const [plan] = await db.select().from(plans).where(eq(plans.id, sql`COALESCE(${activePlanId}, 'free')`))
+  const current = sql`(SELECT ${activePlanId} FROM ${subscriptions} WHERE ${subscriptions.businessId} = ${businessId})`
+  const [plan] = await db.select().from(plans).where(eq(plans.id, sql`COALESCE(${current}, 'free')`))
   if (!plan) throw new Error('The free plan is missing: run the database migrations.')
   return plan
 }
@@ -26,7 +29,7 @@ const COUNTERS: Record<LimitKind, (db: Executor, businessId: string) => PromiseL
     .innerJoin(businesses, eq(businesses.id, bookings.businessId))
     .where(and(
       eq(bookings.businessId, businessId),
-      sql`${bookings.createdAt} >= date_trunc('month', now() AT TIME ZONE ${businesses.timezone}) AT TIME ZONE ${businesses.timezone}`
+      sql`${bookings.createdAt} >= ${monthStart}`
     )),
   services: (db, businessId) => db
     .select({ value: count() })

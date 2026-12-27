@@ -55,7 +55,7 @@ export default defineNuxtConfig({
   routeRules: {
     '/dashboard/**': { ssr: false },
     '/onboarding': { ssr: false },
-    '/admin': { ssr: false }
+    '/admin/**': { ssr: false }
   },
 
   pwa: pwaOptions()

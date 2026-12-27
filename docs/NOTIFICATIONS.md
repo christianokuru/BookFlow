@@ -26,6 +26,7 @@ Queueing in the booking's own transaction means an email exists if and only if t
 | Payout account changed | | `owner_payout_changed`, to every owner |
 | Verification details sent | | `operator_verification`, to every address in `OPERATOR_EMAILS` |
 | Verification decided | | `owner_verification`, to every owner |
+| Suspended, reinstated or plan changed by the operator | | `owner_account_notice`, to every owner |
 
 The cancellation reason is only shown to the business. The customer's manage link is derived from `BOOKING_LINK_SECRET` when the email is rendered and never stored. Customer emails for a confirmed booking carry a calendar file.
 

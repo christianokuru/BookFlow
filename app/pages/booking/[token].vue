@@ -131,6 +131,7 @@ async function explainRejection(message: string) {
   </PublicShell>
 
   <PublicShell v-else :business="booking.business" :powered-by="booking.business.showBranding">
+    <PublicAlert v-if="booking.business.suspended" class="mb-6" color="warning" title="BookFlow has suspended this business" description="Please do not send them money in advance. Contact them to check that your appointment still stands, or cancel it." role="alert" />
     <PublicAlert v-if="outcome === 'paid'" class="mb-6" color="success" icon="i-lucide-circle-check" title="Payment received" :description="`Thank you. ${booking.business.name} can see your payment.`" role="status" />
     <PublicAlert v-else-if="outcome === 'pending'" class="mb-6" color="warning" icon="i-lucide-hourglass" title="We are confirming your payment" description="This can take a few minutes. You do not need to pay again; this page updates by itself." role="status" />
     <PublicAlert v-else-if="outcome === 'unpaid'" class="mb-6" color="warning" title="Payment not completed" description="No payment has reached us. Your booking is not affected, and you can try again below." role="status" />

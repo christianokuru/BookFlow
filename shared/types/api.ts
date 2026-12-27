@@ -1,17 +1,20 @@
 import type {
   BookingStatus, BusinessCategory, EmailStatus, EmailTemplate, IdType, PaymentMethod, PaymentProviderName, PaymentStatus,
-  PlanId, Role, SubscriptionStatus, VerificationPhoto, VerificationStatus
+  OperatorAction, PlanId, Role, SubscriptionStatus, VendorSegment, VerificationPhoto, VerificationStatus
 } from '../utils/constants'
 
 /** Response shapes. Dates are ISO-8601 strings in UTC; money is integer minor units. */
 export interface Page<T> { items: T[], total: number, page: number, pageSize: number }
 export interface ApiErrorData { code: string, message: string, fields?: Record<string, string> }
 
-export interface MembershipDto { businessId: string, name: string, slug: string, role: Role, logoUrl: string | null, timezone: string, currency: string }
+export interface MembershipDto { businessId: string, name: string, slug: string, role: Role, logoUrl: string | null, timezone: string, currency: string
+  /** Set while BookFlow has taken the business offline. */
+  suspendedReason: string | null
+}
 export interface MeDto {
   user: { id: string, name: string, email: string, image: string | null }
   businesses: MembershipDto[]
-  /** Runs BookFlow itself and may review verifications. */
+  /** Runs BookFlow itself and may use the admin area. */
   isOperator: boolean
 }
 
@@ -91,7 +94,7 @@ export interface PublicBookingDto {
   canCancel: boolean, canReschedule: boolean, changeWindowHours: number
   /** Something is owed and it can be paid online. */
   canPayOnline: boolean
-  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, verified: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
+  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, verified: boolean, suspended: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
 }
 export interface CreatedBookingDto { token: string, booking: PublicBookingDto }
 
@@ -181,4 +184,48 @@ export interface VerificationReviewDto extends VerificationDetails {
   businessId: string, businessName: string, currentName: string, slug: string, category: BusinessCategory, city: string | null
   phone: string | null, email: string, businessCreatedAt: string, submittedBy: { name: string, email: string } | null
   status: VerificationStatus, note: string | null, photos: VerificationPhoto[], submittedAt: string, decidedAt: string | null
+}
+
+/** A business as the people who run BookFlow see it. Totals only: nothing about its customers. */
+export interface VendorListItemDto {
+  id: string, name: string, slug: string, logoUrl: string | null, category: BusinessCategory, city: string | null
+  phone: string | null, email: string, timezone: string, owner: { name: string, email: string } | null
+  planId: PlanId, planName: string
+  /** End of the last period that was paid for. In the past when it was not renewed. */
+  paidUntil: string | null
+  verified: boolean, suspended: boolean
+  /** Bookings made in the last 30 days, and in the 30 before. */
+  newBookings: number, previousBookings: number
+  monthBookings: number, monthLimit: number | null
+  lastBookingAt: string | null, createdAt: string
+}
+export interface AdminPaymentDto {
+  id: string, at: string, vendor: { id: string, name: string, slug: string, phone: string | null, timezone: string }
+  kind: 'plan' | 'badge' | 'booking_fee', planId: PlanId | null, amountMinor: number, currency: string
+  reference: string | null, source: PaymentProviderName | 'transfer'
+  /** Made with the gateway's test keys: no money moved. */
+  isTest: boolean
+}
+export interface OperatorActionDto { id: string, action: OperatorAction, note: string | null, by: string | null, createdAt: string }
+export interface VendorDetailDto extends VendorListItemDto {
+  currency: string, suspendedAt: string | null, suspendedReason: string | null
+  bookingEnabled: boolean, verificationStatus: VerificationStatus | 'none', teamMembers: number, lastSeenAt: string | null
+  allTime: { bookings: number, completed: number, cancelled: number, noShows: number, upcoming: number, customers: number, salesMinor: number, paidToUsMinor: number }
+  performance: Omit<AnalyticsDto, 'recentCustomers'>
+  subscription: SubscriptionDto, payments: AdminPaymentDto[], history: OperatorActionDto[]
+}
+export interface AdminOverviewDto {
+  currency: string
+  /** The gateway runs on test keys, so nothing paid online is real money yet. */
+  testMode: boolean
+  totals: {
+    incomeMinor: number, previousIncomeMinor: number, allIncomeMinor: number, testIncomeMinor: number
+    vendors: number, newVendors: number, previousNewVendors: number, activeVendors: number
+    bookings: number, previousBookings: number
+  }
+  trend: { date: string, incomeMinor: number, bookings: number, vendors: number }[]
+  plans: { id: PlanId, name: string, vendors: number }[]
+  segments: Record<VendorSegment, number>
+  waitingVerifications: number, unfinishedPayments: number, failedEmails: number
+  newest: VendorListItemDto[]
 }

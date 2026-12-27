@@ -83,7 +83,7 @@ Local development uses `.env` and a local Postgres. For staging, use a Neon bran
 | `EMAIL_FROM` | var | yes | Sender on a verified Resend domain |
 | `RESEND_API_KEY` | secret | yes | Without it emails are marked skipped, and nobody can verify an account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secret | for Google sign-in | Without both, the button is hidden |
-| `OPERATOR_EMAILS` | secret | for the Verified badge | Accounts that may review at `/admin`, separated by commas. Without it or Paystack the badge is not sold |
+| `OPERATOR_EMAILS` | secret | for the admin area | Accounts that run BookFlow at `/admin`, separated by commas. Without it or Paystack the badge is not sold |
 | `RESEND_WEBHOOK_SECRET` | secret | recommended | Verifies delivery webhooks |
 | `PAYSTACK_SECRET_KEY` | secret | for online payments | Without it payments are recorded by hand |
 | `PAYSTACK_WEBHOOK_SECRET` | secret | recommended | Verifies `Paystack-Signature` (`whsec_…`) |

@@ -5,7 +5,7 @@ import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
 import { enforceLimit } from '../../lib/rate-limit'
 import { sendEmail, type EmailMessage, type SendResult } from './resend'
-import { buildAuthEmail, buildInvitationEmail, buildPayoutChangedEmail, buildReviewRequestEmail, buildVerificationEmail } from './templates/account'
+import { buildAccountNoticeEmail, buildAuthEmail, buildInvitationEmail, buildPayoutChangedEmail, buildReviewRequestEmail, buildVerificationEmail } from './templates/account'
 
 export interface AuthEmail {
   template: 'verify_email' | 'reset_password'
@@ -29,6 +29,12 @@ export interface PayoutChangedEmail { businessId: string, businessName: string, 
 
 export interface VerificationEmail {
   businessId: string, businessName: string, to: string, decision: 'approve' | 'return' | 'refuse', note: string | null
+}
+
+/** Something BookFlow itself did to a business. */
+export interface AccountNotice {
+  businessId: string, businessName: string, to: string
+  change: { type: 'suspended', reason: string } | { type: 'reinstated' } | { type: 'plan', planName: string, until: Date | null }
 }
 
 const RETRY_DELAYS_MS = [300, 1200]
@@ -56,6 +62,9 @@ export const sendPayoutChangedEmail = (ctx: AppContext, input: PayoutChangedEmai
 
 export const sendVerificationEmail = (ctx: AppContext, input: VerificationEmail) =>
   sendInline(ctx, 'owner_verification', input.businessId, buildVerificationEmail(ctx.env, input))
+
+export const sendAccountNotice = (ctx: AppContext, input: AccountNotice) =>
+  sendInline(ctx, 'owner_account_notice', input.businessId, buildAccountNoticeEmail(ctx.env, input))
 
 /** Not filed under the business: its email log would show the operator's address. */
 export const sendReviewRequestEmail = (ctx: AppContext, input: { to: string, businessName: string }) =>

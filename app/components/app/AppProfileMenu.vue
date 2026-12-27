@@ -2,16 +2,18 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { me } = useMe()
-const { can } = useBusiness()
+const { can, business } = useBusiness()
+const { isAdmin } = useNavigation()
 const signOut = useSignOut()
 const colorMode = useColorMode()
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [{ label: me.value?.user.name, slot: 'account', type: 'label' }],
   [
-    ...(can('business:update') ? [{ label: 'Settings', icon: 'i-lucide-settings', to: '/dashboard/settings' }] : []),
-    ...(me.value?.isOperator ? [{ label: 'Review verifications', icon: 'i-lucide-badge-check', to: '/admin' }] : []),
-    ...(can('billing:read') ? [{ label: 'Billing', icon: 'i-lucide-credit-card', to: '/dashboard/billing' }] : []),
+    ...(can('business:update') && !isAdmin.value ? [{ label: 'Settings', icon: 'i-lucide-settings', to: '/dashboard/settings' }] : []),
+    ...(me.value?.isOperator && !isAdmin.value ? [{ label: 'BookFlow admin', icon: 'i-lucide-shield-check', to: '/admin' }] : []),
+    ...(isAdmin.value && business.value ? [{ label: business.value.name, icon: 'i-lucide-store', to: '/dashboard' }] : []),
+    ...(can('billing:read') && !isAdmin.value ? [{ label: 'Billing', icon: 'i-lucide-credit-card', to: '/dashboard/billing' }] : []),
     {
       label: colorMode.value === 'dark' ? 'Light mode' : 'Dark mode',
       icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',

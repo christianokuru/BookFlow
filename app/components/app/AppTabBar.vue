@@ -2,7 +2,7 @@
 const PRIMARY_TABS = 4
 
 const route = useRoute()
-const { items } = useNavigation()
+const { items, isAdmin } = useNavigation()
 const { me } = useMe()
 const signOut = useSignOut()
 const moreOpen = ref(false)
@@ -21,13 +21,13 @@ const tabClass = (active: boolean) => [
 
 <template>
   <nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/85 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-    <ul class="mx-auto grid max-w-lg grid-cols-5">
+    <ul class="mx-auto grid max-w-lg" :class="isAdmin ? 'grid-cols-4' : 'grid-cols-5'">
       <li v-for="item in tabs" :key="item.to">
         <NuxtLink :to="item.to" :aria-current="item.active ? 'page' : undefined" :class="tabClass(item.active)">
           <UIcon :name="item.icon" class="size-5" />{{ item.label }}
         </NuxtLink>
       </li>
-      <li>
+      <li v-if="!isAdmin">
         <UDrawer v-model:open="moreOpen" title="More" description="Other areas of your dashboard" :ui="{ header: 'sr-only', container: 'pb-[calc(1rem+env(safe-area-inset-bottom))]' }">
           <button type="button" :class="tabClass(moreActive)">
             <UIcon name="i-lucide-menu" class="size-5" />More

@@ -34,6 +34,8 @@ export interface BankAccount { bankCode: string, accountNumber: string }
  */
 export interface PaymentProvider {
   readonly name: GatewayName
+  /** Running on test keys: payments succeed but no money moves. */
+  readonly isTest: boolean
   /** Currencies in which a business can receive payouts. */
   readonly payoutCurrencies: readonly string[]
   /** Starts a hosted checkout and returns where to send the customer. */

@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import { body, createOwner, inbox, linkIn, PASSWORD } from '../harness/fixtures'
+import { createOperator, createOwner, inbox } from '../harness/fixtures'
 import { OPERATOR_EMAIL } from '../harness/operator'
 import { expect, hydrated, PHONE, test, visit } from './browser'
 
@@ -28,13 +28,11 @@ test('an owner pays, sends their ID and gets the badge once the operator approve
   await page.getByRole('button', { name: 'Send for checking' }).click()
   await expect(page.getByText('We are checking your details')).toBeVisible()
 
-  const operator = await newRequest()
-  await body(await operator.post('/api/auth/sign-up/email', { data: { name: 'Operator', email: OPERATOR_EMAIL, password: PASSWORD } }))
-  await operator.get(linkIn(await inbox.waitFor(OPERATOR_EMAIL, /confirm/i)))
+  const operator = await createOperator(await newRequest())
   await inbox.waitFor(OPERATOR_EMAIL, new RegExp(owner.slug))
   const desk = await newPerson(PHONE)
   await actAs(desk, operator)
-  await visit(desk, '/admin')
+  await visit(desk, '/admin/verifications')
   const photo = desk.getByRole('img', { name: 'Holding the ID' })
   // Decrypted by the Worker into a picture the browser can draw.
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
@@ -48,12 +46,12 @@ test('an owner pays, sends their ID and gets the badge once the operator approve
   await expect(page.getByText('This does not guarantee the service')).toBeVisible()
 })
 
-test('the review page sends everyone else away', async ({ page, request }) => {
+test('the admin area sends everyone else away', async ({ page, request }) => {
   await createOwner(request)
   await actAs(page, request)
-  await visit(page, '/admin')
+  await visit(page, '/admin/vendors')
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.getByRole('button', { name: 'Your account' }).click()
   await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Review verifications' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'BookFlow admin' })).toHaveCount(0)
 })

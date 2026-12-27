@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import type { EmailTemplate } from '../../../shared/utils/constants'
 import type { Executor } from '../../db/client'
-import { bookings, businessSettings, emailNotifications } from '../../db/schema'
+import { bookings, businesses, businessSettings, emailNotifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { snapshotFrom, snapshotJson, type BookingEmailPayload, type BookingSnapshot } from './snapshot'
 
@@ -66,6 +66,7 @@ export async function queueDueReminders(db: Executor, limit = 500): Promise<numb
     SELECT ${bookings.businessId}, ${bookings.id}, 'booking_reminder', ${bookings.customerEmail}, ${snapshotJson}, ${dedupeKey}
     FROM ${snapshotFrom}
     WHERE ${bookings.status} = 'confirmed'
+      AND ${businesses.suspendedAt} IS NULL
       AND ${bookings.customerEmail} IS NOT NULL
       AND ${bookings.startsAt} > now()
       AND ${bookings.startsAt} <= now() + make_interval(hours => ${MAX_REMINDER_HOURS})

@@ -8,6 +8,7 @@ import type { Executor } from '../../db/client'
 import { bookings, customerNotes, customers, payments, user } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, getPgError, notFound } from '../../lib/errors'
+import { containsPattern } from '../../lib/search'
 
 export interface CustomerActor { userId: string, role: Role }
 type CustomerInput = z.output<typeof customerInput>
@@ -62,11 +63,9 @@ export async function findOrCreateCustomer(
   return winner
 }
 
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&')
-
 function searchCondition(search: string | undefined): SQL | undefined {
   if (!search) return undefined
-  const pattern = `%${escapeLike(search)}%`
+  const pattern = containsPattern(search)
   const conditions = [ilike(customers.name, pattern), ilike(customers.email, pattern), ilike(customers.phone, pattern)]
   // Formatting and the 0 / +234 prefix are ignored: "0803 123" finds "+234 803 123 4567".
   const partialNumber = search.replace(/\D/g, '').replace(/^(?:2340?|0)/, '')

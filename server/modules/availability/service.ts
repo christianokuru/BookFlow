@@ -87,7 +87,7 @@ export async function findBusinessBySlug(db: Executor, slug: string) {
     .select({ business: businesses, settings: businessSettings })
     .from(businesses)
     .innerJoin(businessSettings, eq(businessSettings.businessId, businesses.id))
-    .where(ownsSlug(slug))
+    .where(and(ownsSlug(slug), isNull(businesses.suspendedAt)))
   if (!row) throw notFound('Business')
   return row
 }

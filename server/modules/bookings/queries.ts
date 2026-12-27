@@ -9,14 +9,12 @@ import { can } from '../../../shared/utils/permissions'
 import { bookings, bookingStatusHistory, businesses, payments, staffMembers, user } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { notFound } from '../../lib/errors'
+import { containsPattern } from '../../lib/search'
 import { getPaymentSummary } from '../payments/service'
 import { allowedTransitions } from './policy'
 
 interface Viewer { businessId: string, role: Role }
 type ListQuery = z.output<typeof bookingListQuery>
-
-/** `%` and `_` typed by the user are literal characters, not wildcards. */
-export const containsPattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`
 
 const ORDER: Record<ListQuery['sort'], SQL[]> = {
   starts_asc: [asc(bookings.startsAt), asc(bookings.id)],

@@ -119,6 +119,13 @@ Only for confirmed addresses in `OPERATOR_EMAILS`. Everyone else gets 404.
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
+| GET | `/api/admin/overview` | | `AdminOverviewDto` |
+| GET | `/api/admin/businesses` | `vendorListQuery` | `Page<VendorListItemDto>` |
+| GET | `/api/admin/businesses/:businessId` | | `VendorDetailDto` |
+| POST, DELETE | `/api/admin/businesses/:businessId/suspension` | `suspendInput` | `VendorDetailDto` |
+| POST | `/api/admin/businesses/:businessId/plan` | `vendorPlanInput` | `VendorDetailDto` |
+| POST | `/api/admin/businesses/:businessId/notes` | `vendorNoteInput` | `VendorDetailDto` |
+| GET | `/api/admin/payments` | `adminPaymentsQuery` | `Page<AdminPaymentDto>` |
 | GET | `/api/admin/verifications` | | `VerificationReviewDto[]`, waiting ones first |
 | GET | `/api/admin/verifications/:businessId/photos/:kind` | | The image, `no-store` |
 | POST | `/api/admin/verifications/:businessId/decision` | `verificationDecisionInput` | `VerificationReviewDto[]` |

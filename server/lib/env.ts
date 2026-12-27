@@ -15,7 +15,7 @@ export interface AppEnv {
   paystackBaseUrl: string
   /** Without it people sign in with email and password only. */
   google?: { clientId: string, clientSecret: string }
-  /** Who runs BookFlow: may review verifications. Nobody when empty, and then none are sold. */
+  /** Who runs BookFlow: may use the admin area. Nobody when empty, and then none are sold. */
   operatorEmails: string[]
   isDev: boolean
 }

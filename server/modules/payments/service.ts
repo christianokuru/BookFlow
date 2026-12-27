@@ -9,6 +9,7 @@ import type { Executor, Tx } from '../../db/client'
 import { bookings, businesses, payments, paymentTransactions, user } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
+import { containsPattern } from '../../lib/search'
 import { lockPayment, refreshPaymentTotals } from './ledger'
 
 type Payment = typeof payments.$inferSelect
@@ -79,7 +80,7 @@ export async function listPayments(db: Executor, businessId: string, query: List
   if (from) filters.push(sql`${bookings.startsAt} >= ${from}::timestamp AT TIME ZONE ${businesses.timezone}`)
   if (to) filters.push(sql`${bookings.startsAt} < (${to}::timestamp + interval '1 day') AT TIME ZONE ${businesses.timezone}`)
   if (search) {
-    const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`
+    const pattern = containsPattern(search)
     filters.push(sql`(${bookings.reference} ILIKE ${pattern} OR ${bookings.customerName} ILIKE ${pattern}
       OR ${bookings.customerEmail} ILIKE ${pattern} OR ${bookings.customerPhone} ILIKE ${pattern})`)
   }

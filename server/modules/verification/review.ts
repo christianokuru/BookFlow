@@ -6,6 +6,7 @@ import type { VerificationStatus } from '../../../shared/utils/constants'
 import { businesses, user, verificationPhotos, verifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
+import { logAction } from '../admin/log'
 import { listOwnerEmails } from '../business/owners'
 import { sendVerificationEmail } from '../notifications/auth-email'
 import { deletePhotos } from './photos'
@@ -17,6 +18,7 @@ const DECISIONS: Record<Decision['decision'], { from: VerificationStatus[], to: 
   return: { from: ['submitted', 'refused'], to: 'details_needed' },
   refuse: { from: ['submitted', 'approved'], to: 'refused' }
 }
+const LOGGED = { approve: 'verification_approved', return: 'verification_returned', refuse: 'verification_refused' } as const
 const PAGE = 100
 
 /** Everything waiting, oldest first, then the latest decisions. */
@@ -65,6 +67,7 @@ export async function decide(ctx: AppContext, target: { businessId: string, oper
     }
     await tx.update(verifications).set({ status: to, note, decidedBy: operatorId, decidedAt: new Date() }).where(eq(verifications.businessId, businessId))
     await deletePhotos(tx, businessId)
+    await logAction(tx, { businessId, operatorId, action: LOGGED[decision], note })
     return row.businessName!
   })
   ctx.defer(async () => {

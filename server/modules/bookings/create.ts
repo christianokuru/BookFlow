@@ -15,6 +15,7 @@ import {
 } from '../availability/service'
 import { findFreeStaff, type Schedule } from '../availability/slots'
 import { assertWithinLimit } from '../billing/limits'
+import { assertNotSuspended } from '../business/suspension'
 import { findOrCreateCustomer } from '../customers/service'
 import { dispatchEmails } from '../notifications/dispatch'
 import { queueBookingEmails } from '../notifications/outbox'
@@ -68,6 +69,7 @@ export async function createDashboardBooking(
   const customer = input.customerId ? { id: input.customerId } : input.customer
   if (!customer) throw new AppError('VALIDATION_FAILED', 'Choose a customer or enter their details.')
   const { business } = await findBusinessById(ctx.db, member.businessId)
+  assertNotSuspended(business)
   const bookingId = await createBooking(ctx, {
     business,
     source: 'dashboard',

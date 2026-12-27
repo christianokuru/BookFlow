@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { items } = useNavigation()
+const { items, home, isAdmin } = useNavigation()
 const { me } = useMe()
 const { business, can } = useBusiness()
 const signOut = useSignOut()
@@ -7,7 +7,7 @@ const signOut = useSignOut()
 
 <template>
   <aside class="glass flex flex-col p-3">
-    <NuxtLink to="/dashboard" class="flex justify-center rounded-md py-6 focus-visible:outline-2 focus-visible:outline-primary" aria-label="BookFlow overview">
+    <NuxtLink :to="home" class="flex justify-center rounded-md py-6 focus-visible:outline-2 focus-visible:outline-primary" aria-label="BookFlow overview">
       <span class="drop-shadow-[0_0_18px_rgb(168_85_247/0.55)]"><AppLogo :size="48" :show-text="false" /></span>
     </NuxtLink>
 
@@ -33,9 +33,9 @@ const signOut = useSignOut()
       <UAvatar :src="me.user.image ?? undefined" :alt="me.user.name" size="md" />
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-medium text-highlighted">{{ me.user.name }}</p>
-        <p class="truncate text-xs capitalize text-muted">{{ business?.role }}</p>
+        <p class="truncate text-xs capitalize text-muted">{{ isAdmin ? 'BookFlow admin' : business?.role }}</p>
       </div>
-      <UButton v-if="can('business:update')" to="/dashboard/settings" icon="i-lucide-settings" color="neutral" variant="ghost" size="sm" aria-label="Settings" />
+      <UButton v-if="!isAdmin && can('business:update')" to="/dashboard/settings" icon="i-lucide-settings" color="neutral" variant="ghost" size="sm" aria-label="Settings" />
       <UButton icon="i-lucide-log-out" color="neutral" variant="ghost" size="sm" aria-label="Sign out" @click="signOut" />
     </div>
   </aside>

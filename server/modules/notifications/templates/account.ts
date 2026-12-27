@@ -1,5 +1,7 @@
 import type { AppEnv } from '../../../lib/env'
-import type { AuthEmail, InvitationEmail, PayoutChangedEmail, VerificationEmail } from '../auth-email'
+import { formatInZone } from '../../../../shared/utils/time'
+import { PLATFORM } from '../../../../shared/utils/constants'
+import type { AccountNotice, AuthEmail, InvitationEmail, PayoutChangedEmail, VerificationEmail } from '../auth-email'
 import type { EmailMessage } from '../resend'
 import { greeting, renderEmail, singleLine, type EmailContent } from './layout'
 
@@ -78,7 +80,26 @@ export function buildReviewRequestEmail(env: AppEnv, { to, businessName }: { to:
     preview: 'A business has paid for verification and sent its details.',
     heading: `${businessName} wants to be verified`,
     paragraphs: ['The fee is paid and the details are in. Check them and decide.'],
-    button: { label: 'Review', url: `${env.appUrl}/admin` },
+    button: { label: 'Review', url: `${env.appUrl}/admin/verifications` },
     footer: 'You receive this because you run BookFlow.'
+  })
+}
+
+export function buildAccountNoticeEmail(env: AppEnv, { to, businessName, change }: AccountNotice): EmailMessage {
+  const day = (date: Date) => formatInZone(date, PLATFORM.timezone, { day: 'numeric', month: 'long', year: 'numeric' })
+  const copy = {
+    suspended: { subject: `${businessName} has been suspended`, text: 'Your booking page is offline and you cannot take new bookings. You can still sign in and see your records, and customers can still open and cancel the bookings they have.' },
+    reinstated: { subject: `${businessName} is back online`, text: 'The suspension has been lifted. Your booking page is online and customers can book again.' },
+    plan: change.type === 'plan'
+      ? { subject: `${businessName} is now on ${change.planName}`, text: change.until ? `BookFlow has switched on the ${change.planName} plan for you until ${day(change.until)}.` : `BookFlow has moved you to the ${change.planName} plan. Your records are kept.` }
+      : { subject: '', text: '' }
+  }[change.type]
+  return compose(env, to, copy.subject, {
+    preview: copy.text,
+    heading: copy.subject,
+    paragraphs: [copy.text],
+    notice: change.type === 'suspended' ? `Reason: ${change.reason}` : undefined,
+    button: { label: 'Open BookFlow', url: `${env.appUrl}/dashboard` },
+    footer: `You receive this because you own ${businessName} on BookFlow.`
   })
 }

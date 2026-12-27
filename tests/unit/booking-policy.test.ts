@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   allowedTransitions, assertCustomerMay, assertReschedulable, assertTransition, customerMay, initialStatus
 } from '../../server/modules/bookings/policy'
-import { containsPattern } from '../../server/modules/bookings/queries'
+import { containsPattern } from '../../server/lib/search'
 import { BOOKING_STATUSES } from '../../shared/utils/constants'
 
 const now = new Date('2030-01-07T09:00:00Z')

@@ -20,7 +20,7 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
     .select({ business: businesses, settings: businessSettings })
     .from(businesses)
     .innerJoin(businessSettings, eq(businessSettings.businessId, businesses.id))
-    .where(ownsSlug(slug))
+    .where(and(ownsSlug(slug), isNull(businesses.suspendedAt)))
   if (!row) throw notFound('Business')
   const { business, settings } = row
 

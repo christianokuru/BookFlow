@@ -4,7 +4,7 @@ import {
   smallint, text, timestamp, unique, uniqueIndex, uuid
 } from 'drizzle-orm/pg-core'
 import {
-  BOOKING_STATUSES, BUSINESS_CATEGORIES, EMAIL_STATUSES, EMAIL_TEMPLATES, ID_TYPES, PAYMENT_METHODS, PAYMENT_PROVIDERS,
+  BOOKING_STATUSES, BUSINESS_CATEGORIES, EMAIL_STATUSES, EMAIL_TEMPLATES, ID_TYPES, OPERATOR_ACTIONS, PAYMENT_METHODS, PAYMENT_PROVIDERS,
   PAYMENT_STATUSES, ROLES, SUBSCRIPTION_STATUSES, VERIFICATION_PHOTOS, VERIFICATION_STATUSES
 } from '../../../shared/utils/constants'
 import { user } from './auth'
@@ -51,11 +51,15 @@ export const businesses = pgTable('businesses', {
   timezone: text('timezone').notNull().default('Africa/Lagos'),
   currency: text('currency').notNull().default('NGN'),
   logoAssetId: uuid('logo_asset_id'),
+  /** Taken offline by the operator: no public page, no new bookings, no badge. */
+  suspendedAt: ts('suspended_at'),
+  suspendedReason: text('suspended_reason'),
   createdAt: createdAt(),
   updatedAt: updatedAt()
 }, t => [
   check('businesses_slug_format', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND length(${t.slug}) BETWEEN 3 AND 60`),
-  check('businesses_currency_format', sql`${t.currency} ~ '^[A-Z]{3}$'`)
+  check('businesses_currency_format', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+  check('businesses_suspension', sql`(${t.suspendedAt} IS NULL) = (${t.suspendedReason} IS NULL)`)
 ])
 
 /** Links a business has used before. They keep leading to it, so nothing it has printed or shared stops working. */
@@ -304,6 +308,8 @@ export const bookings = pgTable('bookings', {
   index('bookings_business_starts_idx').on(t.businessId, t.startsAt),
   index('bookings_business_status_idx').on(t.businessId, t.status, t.startsAt),
   index('bookings_business_created_idx').on(t.businessId, t.createdAt),
+  // For figures over all tenants.
+  index('bookings_created_idx').on(t.createdAt),
   index('bookings_customer_idx').on(t.customerId, t.startsAt),
   index('bookings_reminder_idx').on(t.startsAt).where(sql`${t.status} = 'confirmed'`),
   check('bookings_range', sql`${t.startsAt} < ${t.endsAt} AND ${t.endsAt} <= ${t.busyUntil}`),
@@ -455,6 +461,8 @@ export const checkouts = pgTable('checkouts', {
   /** Hosted payment page. Null until the gateway has accepted the request. */
   url: text('url'),
   status: text('status', { enum: ['open', 'paid'] }).notNull().default('open'),
+  /** Started with the gateway's test keys: no money moves. */
+  isTest: boolean('is_test').notNull().default(false),
   paidAt: ts('paid_at'),
   createdAt: createdAt()
 }, t => [
@@ -506,6 +514,18 @@ export const verificationPhotos = pgTable('verification_photos', {
   primaryKey({ columns: [t.businessId, t.kind] }),
   check('verification_photos_kind', sql`${t.kind} IN ('id', 'selfie')`)
 ])
+
+// ───────────────────────────── Operator ─────────────────────────────
+
+/** What the people who run BookFlow did to a business, and their notes about it. Never shown to the business. */
+export const operatorActions = pgTable('operator_actions', {
+  id: id(),
+  businessId: businessId(),
+  operatorId: uuid('operator_id').references(() => user.id, { onDelete: 'set null' }),
+  action: text('action', { enum: OPERATOR_ACTIONS }).notNull(),
+  note: text('note'),
+  createdAt: createdAt()
+}, t => [index('operator_actions_business_idx').on(t.businessId, t.createdAt)])
 
 // ─────────────────────────── Notifications ───────────────────────────
 

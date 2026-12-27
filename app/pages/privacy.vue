@@ -19,7 +19,7 @@ const SECTIONS = [
   },
   {
     heading: 'When you have a business account',
-    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.', 'If you sign in with Google, we receive your name and email address from Google. We do not get your Google password and cannot see anything else in your Google account.']
+    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.', 'If you sign in with Google, we receive your name and email address from Google. We do not get your Google password and cannot see anything else in your Google account.', 'The people who run BookFlow can see your profile, your plan and payments to us, and totals such as how many bookings you take and the sales you record. This is how we help you, and find and stop fraud. Their admin pages do not show your customers\' names or contact details.']
   },
   {
     heading: 'When you ask to be verified',

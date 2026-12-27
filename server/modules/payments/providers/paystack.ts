@@ -52,6 +52,7 @@ export function createPaystack(env: AppEnv & { paystackSecretKey: string }): Pay
 
   return {
     name: 'paystack',
+    isTest: env.paystackSecretKey.startsWith('sk_test_'),
     payoutCurrencies: ['NGN'],
 
     async initialize({ reference, amountMinor, currency, customerEmail, returnUrl, cancelUrl, split }) {

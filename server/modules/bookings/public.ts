@@ -6,6 +6,7 @@ import { verifyBookingToken } from '../../lib/crypto'
 import { notFound } from '../../lib/errors'
 import { getAvailability, type DateRange } from '../availability/service'
 import { getEffectivePlan } from '../billing/limits'
+import { assertNotSuspended } from '../business/suspension'
 import { mediaUrl } from '../media/service'
 import { startBookingCheckout } from '../checkout/start'
 import { acceptsOnlinePayment } from '../payouts/service'
@@ -59,8 +60,8 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
     customerPhone: booking.customerPhone,
     customerNote: booking.customerNote,
     canCancel: customerMay('cancel', booking, settings, now),
-    canReschedule: customerMay('reschedule', booking, settings, now),
-    canPayOnline: onlinePayment && !!booking.customerEmail && booking.status !== 'no_show' && !!payment?.outstandingMinor,
+    canReschedule: !business.suspendedAt && customerMay('reschedule', booking, settings, now),
+    canPayOnline: onlinePayment && !business.suspendedAt && !!booking.customerEmail && booking.status !== 'no_show' && !!payment?.outstandingMinor,
     changeWindowHours: settings.changeWindowHours,
     business: {
       name: business.name,
@@ -75,6 +76,7 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
       brandColor: plan.features.customBrandColor ? settings.brandColor : DEFAULT_BRAND_COLOR,
       showBranding: !plan.features.removeBranding,
       verified,
+      suspended: !!business.suspendedAt,
       bookingInstructions: settings.bookingInstructions,
       cancellationPolicy: settings.cancellationPolicy
     }
@@ -84,6 +86,7 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
 /** Times this booking could move to, using the terms it was made on. */
 export async function getRescheduleAvailability(ctx: AppContext, token: string, range: DateRange, now = new Date()): Promise<AvailabilityDto> {
   const { booking, business, settings, staff } = await findByToken(ctx, token)
+  assertNotSuspended(business)
   assertCustomerMay('reschedule', booking, settings, now)
   return getAvailability(ctx, {
     ...range,
@@ -108,7 +111,8 @@ export async function cancelPublicBooking(ctx: AppContext, token: string, reason
 }
 
 export async function reschedulePublicBooking(ctx: AppContext, token: string, startsAt: Date, now = new Date()): Promise<PublicBookingDto> {
-  const { booking } = await findByToken(ctx, token)
+  const { booking, business } = await findByToken(ctx, token)
+  assertNotSuspended(business)
   await rescheduleBooking(ctx, {
     businessId: booking.businessId, bookingId: booking.id, actor: { type: 'customer' }, startsAt, staffId: null, now
   })

@@ -58,7 +58,7 @@ FROM subscriptions s JOIN businesses b ON b.id = s.business_id
 WHERE s.requested_plan_id IS NOT NULL ORDER BY s.requested_at;
 ```
 
-After the transfer has arrived in your account:
+After the transfer has arrived in your account, use **Change plan** on the vendor's page in `/admin`, or do the same from a terminal:
 
 ```bash
 DATABASE_URL="<direct Neon URL>" npm run plan:set -- ada-beauty starter --months 1 --reference TRF-20260311-001
@@ -147,3 +147,7 @@ Both webhook signatures are accepted: `Paystack-Signature` (time-limited, needs 
 4. Run `checkout.test.ts` and `security-payments.test.ts` against a stand-in for it.
 
 Signature checks for Flutterwave v3 (`verif-hash`) and v4 (`flutterwave-signature`) already exist in `providers/signatures.ts`. The v4 one follows third-party descriptions, so confirm it with a real test delivery.
+
+## BookFlow's income
+
+`/admin/payments` lists what vendors paid to BookFlow: plans, badges and its fee on booking payments (`modules/admin/income.ts`). A checkout remembers whether it was started with test keys (`checkouts.is_test`); those are shown but never added up. Plans given for free have no invoice. **Not finished** lists vendors who opened the payment page in the last 30 days and did not pay.

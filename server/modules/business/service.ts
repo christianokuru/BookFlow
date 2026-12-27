@@ -48,7 +48,8 @@ export async function getMe(ctx: AppContext, account: { id: string, name: string
       role,
       logoUrl: mediaUrl(business.logoAssetId),
       timezone: business.timezone,
-      currency: business.currency
+      currency: business.currency,
+      suspendedReason: business.suspendedReason
     }))
   }
 }
@@ -67,8 +68,11 @@ export async function createBusiness(
   return ctx.db.transaction(async (tx) => {
     // Serialises creation per user so parallel requests cannot exceed the cap.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, owner.id)).for('no key update')
-    const [owned] = await tx.select({ total: count() }).from(memberships)
+    const [owned] = await tx.select({ total: count(), suspended: count(businesses.suspendedAt) }).from(memberships)
+      .innerJoin(businesses, eq(businesses.id, memberships.businessId))
       .where(and(eq(memberships.userId, owner.id), eq(memberships.role, 'owner')))
+    // Otherwise a suspended vendor would simply start again under another name.
+    if (owned!.suspended) throw new AppError('FORBIDDEN', 'You cannot add a business while one of yours is suspended.')
     if (owned!.total >= MAX_OWNED_BUSINESSES) {
       throw new AppError('FORBIDDEN', `You can own up to ${MAX_OWNED_BUSINESSES} businesses.`)
     }

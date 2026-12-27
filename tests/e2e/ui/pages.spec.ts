@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
-import { body, bookingInput, createOwner, unique } from '../harness/fixtures'
+import { body, bookingInput, createOperator, createOwner, unique } from '../harness/fixtures'
 import { expect, test, visit } from './browser'
 
 /** Problems that can be measured without judgement. Empty means none were found, not that a page is fully accessible. */
@@ -76,6 +76,13 @@ for (const width of [360, 1280]) {
         `/payments/${booking.payment.id}`, '/analytics', '/team', '/settings', '/settings/booking', '/settings/hours', '/settings/time-off',
         '/settings/payments', '/settings/emails', '/billing'
       ].map(path => `/dashboard${path}`))
+    })
+
+    test('admin pages', async ({ page, request, newRequest }) => {
+      const owner = await createOwner(request)
+      await body(await request.post(`${owner.base}/bookings`, { data: bookingInput(owner.serviceId, 9, `${unique('customer')}@example.test`) }), 201)
+      await page.context().addCookies((await (await createOperator(await newRequest())).storageState()).cookies)
+      await check(page, ['', '/vendors', `/vendors/${owner.businessId}`, '/payments', '/payments?status=unfinished', '/verifications'].map(path => `/admin${path}`))
     })
   })
 }

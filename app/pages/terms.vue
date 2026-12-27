@@ -37,7 +37,7 @@ const SECTIONS = [
   },
   {
     heading: 'Ending an account',
-    paragraphs: ['You can stop using BookFlow at any time. Accounts that break these terms or put other people at risk may be suspended.']
+    paragraphs: ['You can stop using BookFlow at any time. Accounts that break these terms or put other people at risk may be suspended. The booking page then goes offline and no new bookings can be made. We tell you the reason, and you can still see your records.']
   }
 ]
 </script>

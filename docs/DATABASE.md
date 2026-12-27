@@ -33,6 +33,7 @@ erDiagram
   businesses ||--o| payout_accounts : "is paid into"
   businesses ||--o{ checkouts : "collects through"
   businesses ||--o| verifications : "is checked in"
+  businesses ||--o{ operator_actions : "has history in"
   verifications ||--o{ verification_photos : "holds until decided"
   businesses ||--o{ business_slug_aliases : "was known as"
 ```

@@ -29,6 +29,13 @@
       "when": 1798341769785,
       "tag": "0003_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798347876766,
+      "tag": "0004_operator",
+      "breakpoints": true
     }
   ]
 }

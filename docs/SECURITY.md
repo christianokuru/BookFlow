@@ -44,6 +44,9 @@ Paths are relative to `server/` unless they start with `shared/` or `app/`.
 | Fake business collecting money through BookFlow | Deposits and online booking payments are off on the server; customers are told not to pay before the service | `shared/utils/features.ts` | `booking-payments-off`, `e2e/ui/payments` |
 | Fake Verified badge | Only an operator's decision grants it; worked out on every read from the checked name and owner; check marks and "verified" are refused in business names | `modules/verification` | `security-verification` |
 | Leaking identity documents | Encrypted with AES-256-GCM, bound to business and kind; only operators can open them; deleted with the decision, or after a day if never sent | `modules/verification/photos.ts` | `security-verification` |
+| Using the admin area | Confirmed address listed in `OPERATOR_EMAILS`, checked on every request; everyone else gets a 404; every action is logged with who did it | `lib/http.ts`, `modules/admin` | `security-admin`: every admin route is discovered from disk and tried by a visitor and an owner |
+| Customer data in the admin area | Its answers hold totals only, never a customer's name, contact or note | `modules/admin/vendors.ts` | `security-admin` |
+| Reported fraudster carrying on | A suspended business has no public page, bookings, reminders, checkout or badge, and its owner cannot open another business | `modules/business/suspension.ts` | `security-admin` |
 | Diverting payouts | Owner only; the bank's account name is shown first; all owners are emailed | `modules/payouts` | `security-tenancy`, `checkout` |
 | Taking over an old booking link | Earlier slugs stay reserved, 5 changes in 30 days | `modules/business/slug.ts` | `business` |
 | Script injection | Vue escaping, per-response CSP nonce, escaped JSON-LD | `plugins/csp.ts`, `app/utils/business-seo.ts` | `e2e/api/worker`, `public-pages`; every browser test fails on a CSP violation |
@@ -75,6 +78,8 @@ Known, accepted for now, and worth revisiting as the product grows:
 
 - **The Verified badge rests on a person looking at photos.** A good forgery can pass, and nothing is checked against the NIN or CAC registers. An operator's mailbox or Google account opens the review page, so protect it with two-factor sign-in. Deleted photos remain in Neon's restore history, still encrypted, until it expires. Changing `BETTER_AUTH_SECRET` makes photos that are waiting unreadable: use "Ask again".
 - **Other businesses are not checked.** A fake one can still ask a customer for money by phone or WhatsApp. The booking pages warn against it, but BookFlow cannot see or stop it.
+- **Suspension is tied to an account.** Someone who signs up again with another address starts clean.
+- **An operator account can suspend any vendor and give away plans.** There is one level of operator and no second approval; the log shows what was done.
 - **A booking link is a password in a URL.** Whoever has it can see the customer's details and change the booking. It does not expire and cannot be revoked one by one; rotating `BOOKING_LINK_SECRET` revokes all of them. Request logs contain these URLs, so limit who can read them.
 - **A stolen owner session can change the payout account.** The email to the owner is the only warning; the password is not asked for again. Re-authentication or a delay before the first payout is the next step.
 - **Refunds and chargebacks are not synchronised.** They are made at the gateway and recorded by hand, so the ledger is wrong until someone does.

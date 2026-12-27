@@ -11,6 +11,12 @@ const { open: newBookingOpen } = useNewBooking()
       <AppTopbar />
       <!-- Keyed by business: switching remounts the page, so no state leaks between tenants. -->
       <main id="main" :key="business?.businessId" tabindex="-1" class="mx-auto max-w-[88rem] px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none lg:px-3 lg:pt-5 lg:pb-8">
+        <UAlert
+          v-if="business?.suspendedReason"
+          class="mb-6" color="error" variant="subtle" icon="i-lucide-octagon-alert"
+          title="BookFlow has suspended this business"
+          :description="`Your booking page is offline and you cannot take new bookings. Reason: ${business.suspendedReason}`"
+        />
         <slot />
       </main>
     </div>

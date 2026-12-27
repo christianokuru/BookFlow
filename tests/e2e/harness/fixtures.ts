@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { test as base, expect, type APIRequestContext, type APIResponse } from '@playwright/test'
 import { DateTime } from 'luxon'
 import pg from 'pg'
+import { OPERATOR_EMAIL } from './operator'
 import type { SentEmail } from './resend'
 
 export { expect }
@@ -64,6 +65,16 @@ export async function createOwner(request: APIRequestContext, service: object = 
     data: { name: 'Bridal makeup', priceMinor: 5_000_000, depositMinor: 0, durationMinutes: 60, ...service }
   }), 201)
   return { email, businessId: business.id, slug, serviceId: created.id, base }
+}
+
+/** Signs `request` in as the person who runs BookFlow. There is one address, so the account is made once. */
+export async function createOperator(request: APIRequestContext): Promise<APIRequestContext> {
+  const credentials = { email: OPERATOR_EMAIL, password: PASSWORD }
+  if ((await request.post('/api/auth/sign-in/email', { data: credentials })).ok()) return request
+  await body(await request.post('/api/auth/sign-up/email', { data: { name: 'Operator', ...credentials } }))
+  await request.get(linkIn(await inbox.waitFor(OPERATOR_EMAIL, /confirm/i)))
+  await body(await request.post('/api/auth/sign-in/email', { data: credentials }))
+  return request
 }
 
 export const bookingInput = (serviceId: string, hour: number, email: string) => ({
