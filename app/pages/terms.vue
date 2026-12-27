@@ -10,13 +10,14 @@ const SECTIONS = [
   },
   {
     heading: 'Payments and refunds',
-    paragraphs: ['Some businesses take online payments. These are processed by Paystack and settled to the business\'s bank account, minus Paystack\'s fee and the BookFlow fee shown on the business\'s plan. All other payments are made directly to the business, and appear as received once it records them. Refunds are the responsibility of the business, however you paid.']
+    paragraphs: ['Booking is free, and no payment is taken when you book. You pay the business directly, after the service. A payment appears as received once the business records it.', 'BookFlow does not check who runs a business, does not hold money and cannot return a payment. Do not send money before the appointment to someone you do not know. Payments, refunds, the quality of the service and any dispute about them are between the customer and the business.']
   },
   {
     heading: 'If you run a business on BookFlow',
     paragraphs: ['You are responsible for what happens under your account. In particular, you agree to:'],
     list: [
       'Keep your prices, hours, services and policies accurate, and honour the bookings you confirm.',
+      'Not ask customers to pay in order to book.',
       'Use customer details only to run your business, and follow the data protection law that applies to you.',
       'Keep your password private, and give team members only the access they need.',
       'Not upload anything unlawful, misleading or belonging to someone else.'
@@ -41,7 +42,7 @@ const SECTIONS = [
   <MarketingLegalPage
     title="Terms of use"
     summary="The agreement for using BookFlow, whether you are booking an appointment or taking bookings for your business."
-    updated="26 December 2026"
+    updated="27 December 2026"
     :sections="SECTIONS"
   />
 </template>

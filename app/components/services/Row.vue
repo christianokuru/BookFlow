@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { ServiceDto } from '#shared/types/api'
+import { BOOKING_PAYMENTS } from '#shared/utils/features'
 
 const props = defineProps<{ service: ServiceDto, currency: string, editable: boolean, isFirst: boolean, isLast: boolean }>()
 const emit = defineEmits<{ edit: [], remove: [], move: [direction: -1 | 1], toggle: [active: boolean] }>()
@@ -37,7 +38,7 @@ const timing = computed(() => props.service.bufferMinutes
       </div>
       <div class="shrink-0 sm:w-32 sm:text-end">
         <p class="font-semibold tabular-nums text-highlighted">{{ formatMoney(service.priceMinor, currency) }}</p>
-        <p class="text-xs text-muted">{{ service.depositMinor ? `${formatMoney(service.depositMinor, currency)} deposit` : 'No deposit' }}</p>
+        <p v-if="BOOKING_PAYMENTS" class="text-xs text-muted">{{ service.depositMinor ? `${formatMoney(service.depositMinor, currency)} deposit` : 'No deposit' }}</p>
       </div>
     </div>
 

@@ -7,7 +7,20 @@ BookFlow keeps two kinds of money apart:
 | Booking payments | A customer pays the business | `payments`, `payment_transactions` |
 | Subscriptions | The business pays BookFlow | `subscriptions`, `subscription_invoices` |
 
-Both can be paid online through Paystack once its key is set, or recorded by hand.
+Subscriptions can be paid online through Paystack once its key is set. **Booking payments are recorded by hand: deposits and online payment for customers are switched off.**
+
+## Why customers cannot pay online
+
+A payment used to go straight to the business's bank account, so a fake business could collect deposits and disappear. `BOOKING_PAYMENTS` in `shared/utils/features.ts` is therefore `false`. While it is:
+
+- no service asks for a deposit, whatever was saved for it, and bookings are not held back for one;
+- the server refuses to start a booking payment or connect a bank account;
+- customers read that they pay after the service and should not send money before it;
+- a booking payment started earlier is still verified and recorded.
+
+BookFlow does not settle disputes; the terms leave them to the customer and the business.
+
+Turning the constant on brings the old flow back, with the same risk. First change it to hold the money: collect without a split, pay the business by transfer after the customer confirms or a waiting period passes, and refund when the business cancels. Check with Paystack and a lawyer what holding customers' money requires. The code paths below stay tested with the constant switched on.
 
 ## Booking payments
 
@@ -60,6 +73,8 @@ This sets the plan and period, clears the request and records a paid invoice at 
 
 ## Online checkout
 
+Used for plans. Everything about booking payments, deposits and payouts in this section is paused, see above.
+
 Paystack is connected through `PaymentProvider` (`server/modules/payments/providers/types.ts`). Everything outside `providers/` is independent of the gateway. Without `PAYSTACK_SECRET_KEY` there is no checkout: payments are recorded by hand and plans are requested.
 
 ```
@@ -98,8 +113,8 @@ Paystack's documentation could not be opened by the tools used to build this. Th
 
 1. `npx wrangler secret put PAYSTACK_SECRET_KEY`, and `PAYSTACK_WEBHOOK_SECRET` if the dashboard shows a webhook signing secret (`whsec_…`).
 2. Set the webhook URL in the Paystack dashboard to `https://<your-domain>/api/webhooks/paystack`.
-3. Connect a bank account to a test business and pay a deposit with a test card.
-4. In the Paystack dashboard, check that the transaction's split shows BookFlow's fee for the main account, the rest for the subaccount, and Paystack's fee charged to the subaccount.
+3. Pay for a plan with a test card and check that it starts.
+4. Once booking payments are back: connect a bank account to a test business and pay a deposit. In the Paystack dashboard, check that the transaction's split shows BookFlow's fee for the main account, the rest for the subaccount, and Paystack's fee charged to the subaccount.
 5. Try a declined card, an abandoned payment and a resend of the webhook.
 6. Repeat with live keys and one small payment and refund.
 

@@ -301,6 +301,7 @@ const primaryAction = computed<ButtonProps & { form?: string }>(() => {
               <template v-else>You pay it to them directly, not on this page, and they confirm your booking.</template>
             </p>
           </div>
+          <PublicPayLater v-else-if="service.priceMinor" :business-name="business.name" class="glass p-4 sm:p-6" />
           <div v-if="business.cancellationPolicy" class="glass p-4 text-sm sm:p-6">
             <h2 class="mb-1 font-semibold text-highlighted">Cancellation policy</h2>
             <p class="whitespace-pre-line text-muted">{{ business.cancellationPolicy }}</p>

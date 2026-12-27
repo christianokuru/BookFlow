@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { MAX_ONLINE_FEE_PERCENT } from '#shared/utils/payments'
-
 const { origin } = useRequestURL()
 const description = 'BookFlow plans in naira. Start free with a booking page, then move up when you need more bookings, services or staff.'
 useHead({ title: 'Pricing', link: [{ rel: 'canonical', href: `${origin}/pricing` }] })
@@ -10,7 +8,7 @@ const FAQ = [
   { question: 'What happens when I reach my monthly bookings?', answer: 'Existing bookings are not affected. New bookings stop until the next month starts or you move to a bigger plan.' },
   { question: 'How do I upgrade?', answer: 'Create your business on the free plan, then choose a plan on the billing page in your dashboard and pay by card or transfer. You pay one month at a time and nothing renews by itself.' },
   { question: 'What happens if a paid plan ends?', answer: 'Your account goes back to the free limits. Your bookings, customers and payment records stay where they are.' },
-  { question: 'Does BookFlow take a share of my bookings?', answer: `Not of bookings paid by cash, transfer or POS. When a customer pays online through your page, BookFlow keeps the small flat fee shown on your plan, never more than ${MAX_ONLINE_FEE_PERCENT}% of the payment. Paystack also charges its own fee.` }
+  { question: 'Does BookFlow take a share of my bookings?', answer: 'No. Customers pay you directly and BookFlow takes nothing from it. You only pay for your plan.' }
 ]
 </script>
 

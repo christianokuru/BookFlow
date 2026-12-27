@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { DateTime } from 'luxon'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { ROLES, type Role } from '../../shared/utils/constants'
 import * as s from '../../server/db/schema'
 import { sha256 } from '../../server/lib/crypto'
 import { PAYSTACK_SECRET_KEY, startFakePaystack } from '../e2e/harness/paystack'
 import { seedBusiness } from '../helpers/context'
 import { createSecurityApp } from '../helpers/security-app'
+
+// The payout routes are paused, so they are switched on to check who may use them.
+vi.mock('../../shared/utils/features', () => ({ BOOKING_PAYMENTS: true }))
 
 const paystack = await startFakePaystack()
 afterAll(paystack.close)

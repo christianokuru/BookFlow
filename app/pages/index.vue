@@ -6,22 +6,22 @@ useHead({ title, titleTemplate: null, link: [{ rel: 'canonical', href: origin }]
 useSeoMeta({ description, ogTitle: title, ogDescription: description, ogType: 'website', ogUrl: origin, ogImage: `${origin}/icon-512.png`, twitterCard: 'summary' })
 
 const TRADES = [
-  { icon: 'i-lucide-brush', name: 'Makeup and beauty', example: 'Early bridal mornings, with the deposit shown before anyone books.' },
+  { icon: 'i-lucide-brush', name: 'Makeup and beauty', example: 'Early bridal mornings, with the price shown before anyone books.' },
   { icon: 'i-lucide-scissors', name: 'Barbers and stylists', example: '30-minute cuts, two chairs, a separate calendar for each.' },
   { icon: 'i-lucide-camera', name: 'Photographers', example: 'Three-hour shoots with an hour kept free for travel.' },
   { icon: 'i-lucide-spray-can', name: 'Cleaning', example: 'Morning and afternoon visits, two days\' notice required.' },
   { icon: 'i-lucide-book-open', name: 'Tutors and trainers', example: 'One-hour sessions after school, with exam weeks blocked out.' }
 ]
 const STEPS = [
-  { title: 'Set up your page', text: 'Add your services, prices, deposits and opening hours. You get a short link with your business name.' },
+  { title: 'Set up your page', text: 'Add your services, prices and opening hours. You get a short link with your business name.' },
   { title: 'Share the link', text: 'Put it in your Instagram bio, WhatsApp profile or status. Customers need no app and no account.' },
-  { title: 'Confirm and get to work', text: 'Approve each request yourself, or have bookings confirmed on the spot, as soon as any deposit is paid.' }
+  { title: 'Confirm and get to work', text: 'Approve each request yourself, or have bookings confirmed on the spot.' }
 ]
 const FAQ = [
-  { question: 'Can customers pay me through BookFlow?', answer: 'Yes. Connect your Nigerian bank account and customers can pay the deposit or the full price by card or transfer as they book. Paystack settles it to your account. Cash, transfers and POS still work: record them and the balance updates.' },
+  { question: 'Can customers pay me through BookFlow?', answer: 'No. Booking is free, which makes it easier for new customers to trust you. They pay you directly after the service, by cash, transfer or POS. Record it and the balance updates.' },
   { question: 'Do customers need to create an account?', answer: 'No. They give their name, phone number and email, and get a private link where they can see, move or cancel their booking.' },
   { question: 'Does BookFlow send WhatsApp messages?', answer: 'No. Automatic messages go by email. Your page has a WhatsApp button so customers can reach you, and you can share your booking link in any chat.' },
-  { question: 'Can I approve bookings before they are confirmed?', answer: 'Yes. New bookings wait for your approval by default, and the time is held in the meantime. You can turn on automatic confirmation; bookings that need a deposit are then confirmed once it is paid online.' },
+  { question: 'Can I approve bookings before they are confirmed?', answer: 'Yes. New bookings wait for your approval by default, and the time is held in the meantime. You can turn on automatic confirmation instead.' },
   { question: 'Does it work on my phone?', answer: 'Yes. BookFlow runs in the browser on any recent phone, and you can add it to your home screen like an app.' },
   { question: 'Is the free plan a trial?', answer: 'No, it does not run out. It has monthly limits, which you can see in the plans above, and you can move to a bigger plan at any time.' }
 ]

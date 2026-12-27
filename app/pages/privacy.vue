@@ -13,13 +13,13 @@ const SECTIONS = [
     list: [
       'Your name, phone number, email address and any note you add.',
       'The service, time, price and status of each booking, with a history of changes.',
-      'Payments for your booking. If you pay online, Paystack handles your card or bank details; BookFlow never sees them.',
+      'Payments the business records for your booking: the amount, date and method.',
       'Notes the business writes about you as a customer. Ask the business if you want to see them.'
     ]
   },
   {
     heading: 'When you have a business account',
-    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the bank, name and last four digits of your payout account, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.', 'If you sign in with Google, we receive your name and email address from Google. We do not get your Google password and cannot see anything else in your Google account.']
+    paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.', 'If you sign in with Google, we receive your name and email address from Google. We do not get your Google password and cannot see anything else in your Google account.']
   },
   {
     heading: 'Cookies and storage on your device',
@@ -38,7 +38,7 @@ const SECTIONS = [
       'Neon, which hosts the database.',
       'Resend, which delivers emails.',
       'Google, if you choose to sign in with it.',
-      'Paystack, which processes online payments. It receives your email address and the amount.'
+      'Paystack, which processes payments for business plans. It receives the email address of the person paying and the amount, and handles their card or bank details. BookFlow never sees those.'
     ]
   },
   {
@@ -63,7 +63,7 @@ const SECTIONS = [
   <MarketingLegalPage
     title="Privacy"
     summary="What BookFlow stores when you book an appointment or run a business with it, why, and who can see it."
-    updated="26 December 2026"
+    updated="27 December 2026"
     :sections="SECTIONS"
   />
 </template>

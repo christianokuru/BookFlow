@@ -1,9 +1,13 @@
 import type { PaymentStatus } from './constants'
+import { BOOKING_PAYMENTS } from './features'
 
 export interface PaymentTotals { paid: number, refunded: number }
 
 export const outstandingBalance = (amount: number, { paid, refunded }: PaymentTotals) =>
   Math.max(0, amount - (paid - refunded))
+
+/** The deposit a service asks for now. What was saved stays in the database while deposits are off. */
+export const activeDeposit = (depositMinor: number) => BOOKING_PAYMENTS ? depositMinor : 0
 
 /** A flat fee would eat most of a small payment, so it never exceeds this share of it. */
 export const MAX_ONLINE_FEE_PERCENT = 5

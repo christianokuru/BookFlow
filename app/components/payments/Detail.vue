@@ -13,7 +13,7 @@ const figures = computed(() => {
   if (!p) return []
   const money = (minor: number) => formatMoney(minor, p.currency)
   return [
-    { label: 'Price', value: money(p.amountMinor), icon: 'i-lucide-tag', hint: p.depositMinor ? `${money(p.depositMinor)} deposit` : 'No deposit' },
+    { label: 'Price', value: money(p.amountMinor), icon: 'i-lucide-tag', hint: p.depositMinor ? `${money(p.depositMinor)} deposit` : undefined },
     { label: 'Received', value: money(p.paidMinor), icon: 'i-lucide-arrow-down-left' },
     { label: 'Refunded', value: money(p.refundedMinor), icon: 'i-lucide-arrow-up-right' },
     { label: 'Outstanding', value: money(p.outstandingMinor), icon: 'i-lucide-scale', accent: p.outstandingMinor ? 'primary' as const : 'none' as const, hint: p.outstandingMinor ? 'Still to collect' : 'Nothing owed' }

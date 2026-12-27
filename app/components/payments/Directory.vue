@@ -30,7 +30,7 @@ const { data, status, error, refresh } = useFetch<Page<PaymentListItemDto>>(() =
       <AppErrorState v-if="error" :message="toApiError(error).message" @retry="refresh()" />
       <SettingsListSkeleton v-else-if="!data" />
       <AppEmptyState v-else-if="!data.items.length && isFiltered" icon="i-lucide-search-x" title="No matching payments" description="Try another status or search." />
-      <AppEmptyState v-else-if="!data.items.length" icon="i-lucide-wallet" title="No payments yet" description="Every booking gets a payment record here, so you can track deposits and balances." />
+      <AppEmptyState v-else-if="!data.items.length" icon="i-lucide-wallet" title="No payments yet" description="Every booking gets a payment record here, so you can track who has paid and who still owes." />
       <template v-else>
         <div aria-hidden="true" class="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.6fr)_8rem_8rem_7.5rem] gap-4 border-b border-default px-5 py-3 text-xs font-medium text-muted md:grid">
           <span>Customer</span><span>Booking</span><span class="text-end">Price</span><span class="text-end">Outstanding</span><span class="text-end">Status</span>

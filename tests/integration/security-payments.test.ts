@@ -1,9 +1,12 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { PAYSTACK_SECRET_KEY, startFakePaystack } from '../e2e/harness/paystack'
 import { seedBusiness } from '../helpers/context'
 import { createSecurityApp } from '../helpers/security-app'
+
+// Paused for customers, but it has to keep working: money already on its way is still recorded.
+vi.mock('../../shared/utils/features', () => ({ BOOKING_PAYMENTS: true }))
 
 const WEBHOOK_SECRET = 'whsec_security_test'
 const paystack = await startFakePaystack()

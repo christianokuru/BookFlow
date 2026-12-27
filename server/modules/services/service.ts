@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { reorderServicesInput, serviceInput, updateServiceInput } from '../../../shared/schemas/service'
 import type { ServiceDto } from '../../../shared/types/api'
+import { activeDeposit } from '../../../shared/utils/payments'
 import { services } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
@@ -12,7 +13,7 @@ import { assertOwnImage, deleteImageIfUnused, mediaUrl, storeImage } from '../me
 function toServiceDto(row: typeof services.$inferSelect): ServiceDto {
   const { id, name, description, priceMinor, depositMinor, durationMinutes, bufferMinutes, imageAssetId, isActive } = row
   return {
-    id, name, description, priceMinor, depositMinor, durationMinutes, bufferMinutes, imageAssetId, isActive,
+    id, name, description, priceMinor, depositMinor: activeDeposit(depositMinor), durationMinutes, bufferMinutes, imageAssetId, isActive,
     imageUrl: mediaUrl(imageAssetId)
   }
 }

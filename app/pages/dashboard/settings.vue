@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BOOKING_PAYMENTS } from '#shared/utils/features'
 import type { Permission } from '#shared/utils/permissions'
 
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'business'] })
@@ -10,7 +11,7 @@ const SECTIONS: { label: string, icon: string, to: string, exact?: boolean, perm
   { label: 'Booking page', icon: 'i-lucide-calendar-check', to: '/dashboard/settings/booking', permission: 'business:update' },
   { label: 'Working hours', icon: 'i-lucide-clock', to: '/dashboard/settings/hours', permission: 'schedule:read' },
   { label: 'Time off', icon: 'i-lucide-calendar-x', to: '/dashboard/settings/time-off', permission: 'schedule:read' },
-  { label: 'Online payments', icon: 'i-lucide-landmark', to: '/dashboard/settings/payments', permission: 'payouts:read' },
+  ...(BOOKING_PAYMENTS ? [{ label: 'Online payments', icon: 'i-lucide-landmark', to: '/dashboard/settings/payments', permission: 'payouts:read' as const }] : []),
   { label: 'Email log', icon: 'i-lucide-mail', to: '/dashboard/settings/emails', permission: 'notifications:read' }
 ]
 const sections = computed(() => SECTIONS.filter(section => can(section.permission)))

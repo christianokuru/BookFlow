@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PlanDto } from '#shared/types/api'
+import { BOOKING_PAYMENTS } from '#shared/utils/features'
 
 const { data: plans, error, refresh } = await useFetch<PlanDto[]>('/api/plans', { key: 'plans' })
 const { me } = useMe()
@@ -12,7 +13,7 @@ function included(plan: PlanDto): string[] {
     `${limit(plan.maxBookingsPerMonth, 'booking', 'bookings')} a month`,
     limit(plan.maxServices, 'service', 'services'),
     limit(plan.maxStaff, 'staff calendar', 'staff calendars'),
-    plan.onlineFeeMinor ? `${formatMoney(plan.onlineFeeMinor)} per online customer payment` : 'No fee on online customer payments',
+    BOOKING_PAYMENTS && (plan.onlineFeeMinor ? `${formatMoney(plan.onlineFeeMinor)} per online customer payment` : 'No fee on online customer payments'),
     plan.features.teamMembers && 'Team logins with roles',
     plan.features.customBrandColor && 'Your brand colour on your page',
     plan.features.removeBranding && 'No BookFlow badge on your page'

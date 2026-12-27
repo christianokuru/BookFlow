@@ -75,7 +75,7 @@ const TIMES = ['09:00', '09:30', '11:00', '13:30', '14:00', '15:30']
           <p class="font-medium text-highlighted">Soft glam</p>
           <p class="font-semibold text-highlighted tabular-nums">{{ formatMoney(4_000_000) }}</p>
         </div>
-        <p class="text-xs text-muted">1 hr 30 min · {{ formatMoney(1_500_000) }} deposit</p>
+        <p class="text-xs text-muted">1 hr 30 min · pay after the service</p>
         <p class="mt-4 mb-2 text-xs text-muted">Thursday 15 January</p>
         <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-medium tabular-nums">
           <span

@@ -1,11 +1,14 @@
 import { eq } from 'drizzle-orm'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { serviceInput } from '../../shared/schemas/service'
 import * as s from '../../server/db/schema'
 import {
   createService, deleteService, listServices, reorderServices, updateService, uploadServiceImage
 } from '../../server/modules/services/service'
 import { createTestContext, seedBusiness } from '../helpers/context'
+
+// Deposits are paused; their rules are kept for when they return.
+vi.mock('../../shared/utils/features', () => ({ BOOKING_PAYMENTS: true }))
 
 const { ctx, db, close } = createTestContext()
 afterAll(close)

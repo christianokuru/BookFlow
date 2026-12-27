@@ -71,11 +71,11 @@ function expectNoOverlap(rows: (typeof s.bookings.$inferSelect)[]) {
 
 describe('public booking', () => {
   it('stores price, payment, customer, history and emails from server-side data', async () => {
-    const t = await seed({ service: { bufferMinutes: 15 }, settings: { autoConfirm: true } })
+    const t = await seed({ service: { bufferMinutes: 15 } })
     const { token, booking } = await book(t, { note: 'Soft glam' })
     expect(token).toContain('.')
     expect(booking).toMatchObject({
-      status: 'pending', priceMinor: 5_000_000, depositMinor: 2_000_000, outstandingMinor: 5_000_000, paidMinor: 0,
+      status: 'pending', priceMinor: 5_000_000, depositMinor: 0, outstandingMinor: 5_000_000, paidMinor: 0,
       serviceName: 'Bridal makeup', staffName: 'Ada', customerNote: 'Soft glam', startsAt: at('10:00')
     })
 

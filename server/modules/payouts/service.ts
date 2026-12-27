@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { bankAccountInput } from '../../../shared/schemas/payment'
 import type { BankDto, PayoutAccountDto } from '../../../shared/types/api'
+import { BOOKING_PAYMENTS } from '../../../shared/utils/features'
 import type { Executor } from '../../db/client'
 import { businesses, memberships, payoutAccounts, user } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
@@ -14,9 +15,16 @@ import { findGateway, requireGateway } from '../payments/providers'
 type BankAccountInput = z.output<typeof bankAccountInput>
 interface PayingBusiness { id: string, currency: string }
 
+const bookingGateway = (ctx: AppContext) => BOOKING_PAYMENTS ? findGateway(ctx.env) : null
+
+function requireBookingGateway(ctx: AppContext) {
+  if (!BOOKING_PAYMENTS) throw new AppError('CONFLICT', 'Online payment for bookings is not available. Customers pay you directly.')
+  return requireGateway(ctx.env)
+}
+
 /** The account a business is paid out to by the current gateway, if it can take online payments now. */
 export async function findPayoutAccount(ctx: AppContext, business: PayingBusiness, db: Executor = ctx.db) {
-  const gateway = findGateway(ctx.env)
+  const gateway = bookingGateway(ctx)
   if (!gateway?.payoutCurrencies.includes(business.currency)) return null
   const [account] = await db.select().from(payoutAccounts).where(eq(payoutAccounts.businessId, business.id))
   return account?.provider === gateway.name ? account : null
@@ -31,7 +39,7 @@ async function loadBusiness(ctx: AppContext, businessId: string) {
 }
 
 function unavailableReason(ctx: AppContext, currency: string): PayoutAccountDto['unavailable'] {
-  const gateway = findGateway(ctx.env)
+  const gateway = bookingGateway(ctx)
   if (!gateway) return 'not_configured'
   return gateway.payoutCurrencies.includes(currency) ? null : 'currency'
 }
@@ -48,17 +56,18 @@ export async function getPayoutAccount(ctx: AppContext, businessId: string): Pro
   }
 }
 
-export const listBanks = (ctx: AppContext): Promise<BankDto[]> => requireGateway(ctx.env).listBanks()
+export const listBanks = (ctx: AppContext): Promise<BankDto[]> => requireBookingGateway(ctx).listBanks()
 
 /** Name lookups reveal who owns an account, so they cannot be made in bulk. */
 export async function resolveBankAccount(ctx: AppContext, userId: string, input: BankAccountInput): Promise<{ accountName: string }> {
+  const gateway = requireBookingGateway(ctx)
   await enforceLimit(ctx.db, 'bank-resolve', userId, 20, 3600)
-  return requireGateway(ctx.env).resolveAccount(input)
+  return gateway.resolveAccount(input)
 }
 
 export async function savePayoutAccount(ctx: AppContext, member: { businessId: string, userId: string }, input: BankAccountInput): Promise<PayoutAccountDto> {
   const { businessId, userId } = member
-  const gateway = requireGateway(ctx.env)
+  const gateway = requireBookingGateway(ctx)
   const business = await loadBusiness(ctx, businessId)
   if (!gateway.payoutCurrencies.includes(business.currency)) throw new AppError('CONFLICT', `Online payment is not available in ${business.currency} yet.`)
 

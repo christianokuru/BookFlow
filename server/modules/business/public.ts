@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { PublicBusinessDto } from '../../../shared/types/api'
+import { activeDeposit } from '../../../shared/utils/payments'
 import { businesses, businessSettings, services, staffMembers } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { notFound } from '../../lib/errors'
@@ -61,7 +62,7 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
       name: service.name,
       description: service.description,
       priceMinor: service.priceMinor,
-      depositMinor: service.depositMinor,
+      depositMinor: activeDeposit(service.depositMinor),
       durationMinutes: service.durationMinutes,
       imageUrl: mediaUrl(service.imageAssetId)
     })),

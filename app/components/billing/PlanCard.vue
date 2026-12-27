@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PlanDto } from '#shared/types/api'
+import { BOOKING_PAYMENTS } from '#shared/utils/features'
 
 const props = defineProps<{ plan: PlanDto, state: 'current' | 'requested' | 'available', actionLabel: string, canChange: boolean, canRenew: boolean }>()
 defineEmits<{ choose: [] }>()
@@ -9,7 +10,7 @@ const features = computed(() => [
   { label: amount(props.plan.maxBookingsPerMonth, 'booking a month', 'bookings a month'), included: true },
   { label: amount(props.plan.maxServices, 'service', 'services'), included: true },
   { label: amount(props.plan.maxStaff, 'staff calendar', 'staff calendars'), included: true },
-  { label: props.plan.onlineFeeMinor ? `${formatMoney(props.plan.onlineFeeMinor)} per online payment` : 'No fee on online payments', included: true },
+  ...(BOOKING_PAYMENTS ? [{ label: props.plan.onlineFeeMinor ? `${formatMoney(props.plan.onlineFeeMinor)} per online payment` : 'No fee on online payments', included: true }] : []),
   { label: 'Team logins', included: props.plan.features.teamMembers },
   { label: 'Your own brand colour', included: props.plan.features.customBrandColor },
   { label: 'No BookFlow branding', included: props.plan.features.removeBranding }

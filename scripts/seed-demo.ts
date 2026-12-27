@@ -44,8 +44,8 @@ async function createUser(name: string, email: string, password: string) {
 }
 
 const SERVICES = [
-  { name: 'Bridal makeup', description: 'Full bridal look with lashes, trial included.', price: 15_000_000, deposit: 5_000_000, minutes: 120, buffer: 0 },
-  { name: 'Event glam', description: 'Owambe-ready makeup that lasts all night.', price: 4_500_000, deposit: 1_500_000, minutes: 90, buffer: 15 },
+  { name: 'Bridal makeup', description: 'Full bridal look with lashes, trial included.', price: 15_000_000, deposit: 0, minutes: 120, buffer: 0 },
+  { name: 'Event glam', description: 'Owambe-ready makeup that lasts all night.', price: 4_500_000, deposit: 0, minutes: 90, buffer: 15 },
   { name: 'Soft glam', description: 'Light, natural finish for shoots and dinners.', price: 3_000_000, deposit: 0, minutes: 60, buffer: 0 },
   { name: 'Gele tying', description: null, price: 1_000_000, deposit: 0, minutes: 30, buffer: 0 }
 ]
@@ -71,8 +71,8 @@ async function seed(): Promise<number> {
   })
   await client.query('INSERT INTO business_settings (business_id, cancellation_policy, booking_instructions) VALUES ($1, $2, $3)', [
     businessId,
-    'Deposits are non-refundable for cancellations made less than 24 hours before the appointment.',
-    'Please arrive with a clean, moisturised face. Deposits can be paid by bank transfer; we will send details on confirmation.'
+    'Please cancel at least 24 hours before the appointment so someone else can take the time.',
+    'Please arrive with a clean, moisturised face.'
   ])
   await insert('subscriptions', { business_id: businessId, plan_id: 'professional', current_period_end: new Date(Date.now() + 25 * DAY) })
   await insert('business_memberships', { business_id: businessId, user_id: ownerId, role: 'owner' })

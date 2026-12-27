@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as s from '../../server/db/schema'
 import { createBookingToken } from '../../server/lib/crypto'
 import { activatePlan } from '../../server/modules/billing/activate'
@@ -13,6 +13,9 @@ import { getPayoutAccount, removePayoutAccount, savePayoutAccount } from '../../
 import { PAYSTACK_SECRET_KEY, startFakePaystack } from '../e2e/harness/paystack'
 import { createTestContext, seedBusiness } from '../helpers/context'
 import { entry, insertBooking, type Tenant } from './payments-fixtures'
+
+// Paused for customers, but it has to keep working: money already on its way is still recorded.
+vi.mock('../../shared/utils/features', () => ({ BOOKING_PAYMENTS: true }))
 
 const PRICE = 5_000_000
 const DEPOSIT = 2_000_000

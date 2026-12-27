@@ -53,7 +53,6 @@ for (const width of [360, 1280]) {
 
     test('public pages', async ({ page, request, newRequest }) => {
       const owner = await createOwner(request, { description: 'Includes lashes.', depositMinor: 1_000_000 })
-      await body(await request.put(`${owner.base}/payout-account`, { data: { bankCode: '058', accountNumber: '0123456789' } }))
       const { token } = await body(await (await newRequest()).post(`/api/public/${owner.slug}/bookings`, {
         data: bookingInput(owner.serviceId, 9, `${unique('customer')}@example.test`)
       }), 201)

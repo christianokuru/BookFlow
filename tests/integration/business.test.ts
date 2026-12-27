@@ -138,7 +138,7 @@ describe('getPublicBusiness', () => {
 
     const page = await getPublicBusiness(ctx, business.slug.toUpperCase())
     expect(page.services).toEqual([{
-      id: service.id, name: 'Bridal makeup', description: null, priceMinor: 5_000_000, depositMinor: 2_000_000, durationMinutes: 60, imageUrl: null
+      id: service.id, name: 'Bridal makeup', description: null, priceMinor: 5_000_000, depositMinor: 0, durationMinutes: 60, imageUrl: null
     }])
     expect(page.staff).toEqual([{ id: staff.id, name: 'Ada', title: null }])
     expect(page.hours).toHaveLength(7)

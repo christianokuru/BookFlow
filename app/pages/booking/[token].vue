@@ -258,10 +258,10 @@ async function explainRejection(message: string) {
             />
             <p class="flex gap-2 text-xs text-muted"><UIcon name="i-lucide-lock" class="mt-px size-3.5 shrink-0" /> You pay by card or transfer on Paystack's secure page.</p>
           </div>
-          <p v-else-if="isOpen && booking.outstandingMinor && !booking.canPayOnline" class="mt-4 text-sm text-muted">
-            <template v-if="depositDue">Your deposit has not been received yet. Pay {{ booking.business.name }} directly and quote <span class="whitespace-nowrap text-toned">{{ booking.reference }}</span>; message them if you need their payment details.</template>
-            <template v-else>Pay {{ booking.business.name }} directly.</template>
+          <p v-else-if="isOpen && depositDue && !booking.canPayOnline" class="mt-4 text-sm text-muted">
+            Your deposit has not been received yet. Pay {{ booking.business.name }} directly and quote <span class="whitespace-nowrap text-toned">{{ booking.reference }}</span>; message them if you need their payment details.
           </p>
+          <PublicPayLater v-else-if="isOpen && booking.outstandingMinor && !booking.canPayOnline" :business-name="booking.business.name" class="mt-4" />
         </AppPanel>
         <AppPanel :title="booking.business.name">
           <PublicContactLinks :business="booking.business" :message="contactMessage" />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { z } from 'zod'
 import type { ServiceDto } from '#shared/types/api'
+import { BOOKING_PAYMENTS } from '#shared/utils/features'
 import { serviceInput } from '#shared/schemas/service'
 import { useAction } from '~/composables/useAction'
 
@@ -80,7 +81,7 @@ async function save(body: z.output<typeof serviceInput>) {
           <UFormField label="Price" name="priceMinor" required>
             <PaymentsMoneyInput v-model="state.priceMinor" :currency="currency" />
           </UFormField>
-          <UFormField label="Deposit" name="depositMinor" help="Use 0 if you do not ask for one.">
+          <UFormField v-if="BOOKING_PAYMENTS" label="Deposit" name="depositMinor" help="Use 0 if you do not ask for one.">
             <PaymentsMoneyInput v-model="state.depositMinor" :currency="currency" />
           </UFormField>
           <UFormField label="Duration in minutes" name="durationMinutes" required :help="formatDuration(state.durationMinutes ?? 0)">

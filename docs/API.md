@@ -79,7 +79,7 @@ Booking history for a customer is `/bookings?customerId=`.
 | POST | `/subscription/change` | billing:write | `changePlanInput`; records a request, never grants a paid plan | `SubscriptionDto` |
 | DELETE | `/subscription/change` | billing:write | withdraws the request | `SubscriptionDto` |
 | POST | `/subscription/checkout` | billing:write | `changePlanInput`; paid plans only | `CheckoutDto` |
-| GET | `/payout-account` | payouts:read | | `PayoutAccountDto` |
+| GET | `/payout-account` | payouts:read | Paused, see [PAYMENTS.md](PAYMENTS.md#why-customers-cannot-pay-online): the writes below except `DELETE` answer 409, and so do the bank routes | `PayoutAccountDto` |
 | PUT | `/payout-account` | payouts:write | `bankAccountInput` | `PayoutAccountDto` |
 | DELETE | `/payout-account` | payouts:write | | `PayoutAccountDto` |
 | GET | `/payout-account/banks` | payouts:write | | `BankDto[]` |
@@ -98,7 +98,7 @@ Booking history for a customer is `/bookings?customerId=`.
 | GET | `/api/public/bookings/:token/availability` | `dateRangeQuery` | `AvailabilityDto` |
 | POST | `/api/public/bookings/:token/cancel` | `cancelInput` | `PublicBookingDto` |
 | POST | `/api/public/bookings/:token/reschedule` | `customerRescheduleInput` | `PublicBookingDto` |
-| POST | `/api/public/bookings/:token/pay` | `payBookingInput` | `CheckoutDto` |
+| POST | `/api/public/bookings/:token/pay` | `payBookingInput`; paused, answers 409 | `CheckoutDto` |
 | GET | `/api/checkout/return` | `reference`, added by the gateway | 302 to the booking or billing page |
 | GET | `/media/:id` | | image, immutable cache |
 

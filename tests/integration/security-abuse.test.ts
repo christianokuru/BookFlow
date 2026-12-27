@@ -110,8 +110,8 @@ describe('booking input', () => {
 
   it('takes price, deposit, status and source from the database', async () => {
     const t = await tenant()
-    const { json } = await t.bookPublic(9, { priceMinor: 1, depositMinor: 0, currency: 'USD', status: 'confirmed', source: 'dashboard', durationMinutes: 5 })
-    expect(json.booking).toMatchObject({ priceMinor: 5_000_000, depositMinor: 2_000_000, currency: 'NGN', status: 'pending', durationMinutes: 60 })
+    const { json } = await t.bookPublic(9, { priceMinor: 1, depositMinor: 1, currency: 'USD', status: 'confirmed', source: 'dashboard', durationMinutes: 5 })
+    expect(json.booking).toMatchObject({ priceMinor: 5_000_000, depositMinor: 0, currency: 'NGN', status: 'pending', durationMinutes: 60 })
   })
 })
 

@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import type { dashboardBookingInput, publicBookingInput } from '../../../shared/schemas/booking'
 import type { BookingDetailDto, CreatedBookingDto } from '../../../shared/types/api'
 import type { Role } from '../../../shared/utils/constants'
+import { activeDeposit } from '../../../shared/utils/payments'
 import type { Tx } from '../../db/client'
 import { bookings, customers } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
@@ -126,7 +127,8 @@ async function insertBooking(tx: Tx, ctx: AppContext, input: NewBooking, schedul
 
   const customer = await resolveCustomer(tx, business.id, input.customer)
   const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60_000)
-  const status = initialStatus(source, settings.autoConfirm, service.depositMinor)
+  const depositMinor = activeDeposit(service.depositMinor)
+  const status = initialStatus(source, settings.autoConfirm, depositMinor)
 
   const bookingId = await claimSlot(tx, candidates, async (savepoint, staffId) => {
     const [row] = await savepoint.insert(bookings).values({
@@ -144,7 +146,7 @@ async function insertBooking(tx: Tx, ctx: AppContext, input: NewBooking, schedul
       durationMinutes: service.durationMinutes,
       bufferMinutes: service.bufferMinutes,
       priceMinor: service.priceMinor,
-      depositMinor: service.depositMinor,
+      depositMinor,
       currency: business.currency,
       customerName: customer.name,
       customerEmail: customer.email,
@@ -160,7 +162,7 @@ async function insertBooking(tx: Tx, ctx: AppContext, input: NewBooking, schedul
     bookingId,
     currency: business.currency,
     amountMinor: service.priceMinor,
-    depositMinor: service.depositMinor
+    depositMinor
   })
   await recordHistory(tx, input.actor, { businessId: business.id, bookingId, event: 'created', toStatus: status, newStartsAt: startsAt })
   await queueBookingEmails(tx, ctx, bookingId, 'created', { actor: input.actor.type })
