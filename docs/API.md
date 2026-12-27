@@ -84,6 +84,10 @@ Booking history for a customer is `/bookings?customerId=`.
 | DELETE | `/payout-account` | payouts:write | | `PayoutAccountDto` |
 | GET | `/payout-account/banks` | payouts:write | | `BankDto[]` |
 | POST | `/payout-account/resolve` | payouts:write | `bankAccountInput` | `{ accountName }` |
+| GET | `/verification` | verification:manage | | `VerificationDto` |
+| POST | `/verification/checkout` | verification:manage | | `CheckoutDto` |
+| PUT | `/verification/photos/:kind` | verification:manage | Image bytes, up to 512 KB; `id` or `selfie` | `VerificationDto` |
+| POST | `/verification` | verification:manage | `verificationInput` | `VerificationDto` |
 | GET | `/notifications` | notifications:read | `pagination` | `Page<NotificationDto>` |
 
 ## Public (no account)
@@ -108,3 +112,13 @@ Booking history for a customer is `/bookings?customerId=`.
 |---|---|---|
 | POST | `/api/webhooks/resend` | Svix signature (`RESEND_WEBHOOK_SECRET`) |
 | POST | `/api/webhooks/paystack` | `Paystack-Signature` or `x-paystack-signature` |
+
+## Operator
+
+Only for confirmed addresses in `OPERATOR_EMAILS`. Everyone else gets 404.
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/admin/verifications` | | `VerificationReviewDto[]`, waiting ones first |
+| GET | `/api/admin/verifications/:businessId/photos/:kind` | | The image, `no-store` |
+| POST | `/api/admin/verifications/:businessId/decision` | `verificationDecisionInput` | `VerificationReviewDto[]` |

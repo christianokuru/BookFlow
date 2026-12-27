@@ -16,7 +16,7 @@ export default defineNuxtConfig({
       title: 'Bookings that run themselves',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
-        { name: 'description', content: 'Online booking, deposits and customer management for appointment-based businesses.' },
+        { name: 'description', content: 'Online booking and customer management for appointment-based businesses.' },
         { name: 'theme-color', content: '#0b0d17' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }
@@ -54,7 +54,8 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/dashboard/**': { ssr: false },
-    '/onboarding': { ssr: false }
+    '/onboarding': { ssr: false },
+    '/admin': { ssr: false }
   },
 
   pwa: pwaOptions()

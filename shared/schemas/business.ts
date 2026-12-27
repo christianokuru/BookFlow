@@ -8,7 +8,9 @@ export const slug = z.string().trim().toLowerCase()
   .refine(v => !RESERVED_SLUGS.has(v), 'That link is reserved.')
 
 export const businessProfileInput = z.object({
-  name: z.string().trim().min(2, 'Enter your business name.').max(100),
+  name: z.string().trim().min(2, 'Enter your business name.').max(100)
+    // Only BookFlow gives out the Verified badge.
+    .refine(v => !/\bverified\b|[\u2713\u2714\u2705\u2611]/iu.test(v), 'Leave out "verified" and check marks.'),
   category: z.enum(BUSINESS_CATEGORIES, 'Choose a category.'),
   description: optionalText(1000),
   email,

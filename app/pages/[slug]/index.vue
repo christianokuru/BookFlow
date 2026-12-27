@@ -55,6 +55,7 @@ if (business.value) {
       <div class="min-w-0 flex-1">
         <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">{{ business.name }}</h1>
         <p class="mt-1 text-muted">{{ subtitle }}</p>
+        <PublicVerifiedBadge v-if="business.verified" class="mt-2" />
       </div>
       <div v-if="canBook || whatsapp" class="flex gap-2">
         <UButton v-if="canBook" :to="`/${slug}/book`" label="Book now" icon="i-lucide-calendar-plus" size="xl" class="min-h-11 flex-1 justify-center sm:flex-none" />

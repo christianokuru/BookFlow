@@ -4,11 +4,12 @@ import type { bankAccountInput } from '../../../shared/schemas/payment'
 import type { BankDto, PayoutAccountDto } from '../../../shared/types/api'
 import { BOOKING_PAYMENTS } from '../../../shared/utils/features'
 import type { Executor } from '../../db/client'
-import { businesses, memberships, payoutAccounts, user } from '../../db/schema'
+import { businesses, payoutAccounts } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError, notFound } from '../../lib/errors'
 import { enforceLimit } from '../../lib/rate-limit'
 import { getEffectivePlan } from '../billing/limits'
+import { listOwnerEmails } from '../business/owners'
 import { sendPayoutChangedEmail } from '../notifications/auth-email'
 import { findGateway, requireGateway } from '../payments/providers'
 
@@ -96,9 +97,7 @@ export async function removePayoutAccount(ctx: AppContext, businessId: string): 
 /** Changing where money goes is what someone with a stolen session would do, so every owner hears about it. */
 function announce(ctx: AppContext, business: { id: string, name: string }, change: string): void {
   ctx.defer(async () => {
-    const owners = await ctx.db.select({ email: user.email, role: memberships.role }).from(memberships)
-      .innerJoin(user, eq(user.id, memberships.userId)).where(eq(memberships.businessId, business.id))
-    await Promise.all(owners.filter(({ role }) => role === 'owner').map(({ email }) =>
-      sendPayoutChangedEmail(ctx, { businessId: business.id, businessName: business.name, to: email, change })))
+    await Promise.all((await listOwnerEmails(ctx.db, business.id)).map(to =>
+      sendPayoutChangedEmail(ctx, { businessId: business.id, businessName: business.name, to, change })))
   })
 }

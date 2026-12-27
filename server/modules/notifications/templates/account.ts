@@ -1,5 +1,5 @@
 import type { AppEnv } from '../../../lib/env'
-import type { AuthEmail, InvitationEmail, PayoutChangedEmail } from '../auth-email'
+import type { AuthEmail, InvitationEmail, PayoutChangedEmail, VerificationEmail } from '../auth-email'
 import type { EmailMessage } from '../resend'
 import { greeting, renderEmail, singleLine, type EmailContent } from './layout'
 
@@ -54,5 +54,31 @@ export function buildPayoutChangedEmail(env: AppEnv, { to, businessName, change 
     notice: 'If this was not you, open your payment settings and correct the account now, then change your password.',
     button: { label: 'Open payment settings', url: `${env.appUrl}/dashboard/settings/payments` },
     footer: `You receive this because you own ${businessName} on BookFlow.`
+  })
+}
+
+export function buildVerificationEmail(env: AppEnv, { to, businessName, decision, note }: VerificationEmail): EmailMessage {
+  const copy = {
+    approve: { subject: `${businessName} is verified`, text: 'Customers now see the Verified badge on your booking page and on their bookings. Keep your business name as it is: the badge belongs to the name we checked.' },
+    return: { subject: `More details needed: ${businessName}`, text: 'We could not finish checking your business yet. Send your details again; you do not pay a second time.' },
+    refuse: { subject: `${businessName} is not verified`, text: 'We could not verify your business, so it does not have the Verified badge. Your booking page keeps working.' }
+  }[decision]
+  return compose(env, to, copy.subject, {
+    preview: copy.text,
+    heading: copy.subject,
+    paragraphs: [copy.text],
+    notice: note ?? undefined,
+    button: { label: 'Open verification', url: `${env.appUrl}/dashboard/settings/verification` },
+    footer: `You receive this because you own ${businessName} on BookFlow. The photos you sent have been deleted.`
+  })
+}
+
+export function buildReviewRequestEmail(env: AppEnv, { to, businessName }: { to: string, businessName: string }): EmailMessage {
+  return compose(env, to, `To review: ${businessName}`, {
+    preview: 'A business has paid for verification and sent its details.',
+    heading: `${businessName} wants to be verified`,
+    paragraphs: ['The fee is paid and the details are in. Check them and decide.'],
+    button: { label: 'Review', url: `${env.appUrl}/admin` },
+    footer: 'You receive this because you run BookFlow.'
   })
 }

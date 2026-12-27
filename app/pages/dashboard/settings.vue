@@ -12,6 +12,7 @@ const SECTIONS: { label: string, icon: string, to: string, exact?: boolean, perm
   { label: 'Working hours', icon: 'i-lucide-clock', to: '/dashboard/settings/hours', permission: 'schedule:read' },
   { label: 'Time off', icon: 'i-lucide-calendar-x', to: '/dashboard/settings/time-off', permission: 'schedule:read' },
   ...(BOOKING_PAYMENTS ? [{ label: 'Online payments', icon: 'i-lucide-landmark', to: '/dashboard/settings/payments', permission: 'payouts:read' as const }] : []),
+  { label: 'Verified badge', icon: 'i-lucide-badge-check', to: '/dashboard/settings/verification', permission: 'verification:manage' },
   { label: 'Email log', icon: 'i-lucide-mail', to: '/dashboard/settings/emails', permission: 'notifications:read' }
 ]
 const sections = computed(() => SECTIONS.filter(section => can(section.permission)))

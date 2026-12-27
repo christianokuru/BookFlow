@@ -47,7 +47,8 @@ async function seedTenant() {
     .values({ businessId, contentType: 'image/png', size: 1, data: new Uint8Array(1), createdBy: owner.id }).returning()
 
   const ids: Record<string, string> = {
-    ':businessId': businessId, ':serviceId': service.id, ':staffId': staff.id, ':memberId': membership!.id, ':customerId': customer.id,
+    // No such photo: `security-verification` covers the real ones.
+    ':kind': 'none', ':businessId': businessId, ':serviceId': service.id, ':staffId': staff.id, ':memberId': membership!.id, ':customerId': customer.id,
     ':noteId': note.id, ':exceptionId': exception.id, ':periodId': period.id, ':invitationId': invitation.id,
     'bookings/:id': booking.id, 'payments/:id': booking.payment.id
   }
@@ -123,7 +124,11 @@ const RULES: Record<string, RouteRule> = {
   'GET /subscription': managers,
   'POST /subscription/change': { ...ownerOnly, body: () => ({ planId: 'free' }) },
   'DELETE /subscription/change': ownerOnly,
-  'POST /subscription/checkout': { ...ownerOnly, body: () => ({ planId: 'starter' }) }
+  'POST /subscription/checkout': { ...ownerOnly, body: () => ({ planId: 'starter' }) },
+  'GET /verification': ownerOnly,
+  'POST /verification': { ...ownerOnly, body: () => ({ legalName: 'Ada Obi', idType: 'nin', profileUrl: 'https://example.com' }) },
+  'POST /verification/checkout': ownerOnly,
+  'PUT /verification/photos/:kind': ownerOnly
 }
 
 const fill = (path: string, ids: Record<string, string>) =>

@@ -31,7 +31,7 @@ function rethrow(error: unknown): never {
   throw toAppError(error) ?? error
 }
 
-export async function getMe(ctx: AppContext, account: { id: string, name: string, email: string, image?: string | null }): Promise<MeDto> {
+export async function getMe(ctx: AppContext, account: { id: string, name: string, email: string, image?: string | null }, isOperator = false): Promise<MeDto> {
   const rows = await ctx.db
     .select({ role: memberships.role, business: businesses })
     .from(memberships)
@@ -40,6 +40,7 @@ export async function getMe(ctx: AppContext, account: { id: string, name: string
     .orderBy(asc(memberships.createdAt))
   return {
     user: { id: account.id, name: account.name, email: account.email, image: account.image ?? null },
+    isOperator,
     businesses: rows.map(({ role, business }) => ({
       businessId: business.id,
       name: business.name,

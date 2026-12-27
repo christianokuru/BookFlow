@@ -11,6 +11,7 @@ import { queueBookingEmails } from '../notifications/outbox'
 import { lockPayment, refreshPaymentTotals } from '../payments/ledger'
 import { findGateway } from '../payments/providers'
 import type { VerifiedCharge } from '../payments/providers/types'
+import { openVerification } from '../verification/service'
 
 type Checkout = typeof checkouts.$inferSelect
 export type CheckoutState = 'paid' | 'pending' | 'unpaid'
@@ -37,6 +38,8 @@ export async function settleCharge(ctx: AppContext, charge: VerifiedCharge): Pro
     if (checkout.purpose === 'subscription') {
       const { businessId, planId, amountMinor, currency, reference } = checkout
       await activatePlan(tx, { businessId, planId: planId!, amountMinor, currency, reference })
+    } else if (checkout.purpose === 'verification') {
+      await openVerification(tx, checkout)
     } else {
       await creditBooking(tx, ctx, checkout, { ...charge, paidAt })
     }
@@ -91,7 +94,9 @@ export async function resolveReturn(ctx: AppContext, reference: string): Promise
     console.error('[checkout] could not confirm on return:', describeError(error))
     return 'pending'
   })
-  const page = found.bookingId ? `/booking/${createBookingToken(found.bookingId, ctx.env.bookingLinkSecret)}` : '/dashboard/billing'
+  const page = found.bookingId
+    ? `/booking/${createBookingToken(found.bookingId, ctx.env.bookingLinkSecret)}`
+    : found.purpose === 'verification' ? '/dashboard/settings/verification' : '/dashboard/billing'
   return `${page}?payment=${state}`
 }
 

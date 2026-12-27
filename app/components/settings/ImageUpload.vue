@@ -5,7 +5,8 @@ const props = defineProps<{
   label: string
   maxSize: number
   upload: (image: Blob) => Promise<unknown>
-  remove: () => Promise<unknown>
+  /** Without it the image can only be replaced. */
+  remove?: () => Promise<unknown>
   placeholderIcon: string
 }>()
 
@@ -52,7 +53,7 @@ async function onPick(event: Event) {
     <div class="min-w-0 space-y-2">
       <div class="flex flex-wrap gap-2">
         <UButton color="neutral" variant="subtle" icon="i-lucide-upload" :label="imageUrl ? 'Replace' : 'Upload'" :aria-label="`${imageUrl ? 'Replace' : 'Upload'} ${label.toLowerCase()}`" :loading="busy" @click="input?.click()" />
-        <UButton v-if="imageUrl" color="neutral" variant="ghost" label="Remove" :aria-label="`Remove ${label.toLowerCase()}`" :disabled="busy" @click="attempt(remove)" />
+        <UButton v-if="imageUrl && remove" color="neutral" variant="ghost" label="Remove" :aria-label="`Remove ${label.toLowerCase()}`" :disabled="busy" @click="attempt(remove)" />
       </div>
       <p v-if="failure" role="alert" class="text-sm text-error">{{ failure }}</p>
       <p v-else class="text-xs text-muted">JPG, PNG or WebP. Large photos are resized for you.</p>

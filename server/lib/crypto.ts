@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const randomToken = (bytes = 32) => randomBytes(bytes).toString('base64url')
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -36,4 +36,24 @@ export function createBookingReference(): string {
     }
   }
   return `BF-${out}`
+}
+
+const IV_BYTES = 12
+const TAG_BYTES = 16
+const sealingKey = (secret: string) => Buffer.from(hkdfSync('sha256', secret, '', 'bookflow-seal', 32))
+
+/** Encrypts (AES-256-GCM) so that a copy of the database alone reveals nothing. `context` must be the same to open it. */
+export function seal(data: Uint8Array, secret: string, context: string): Uint8Array {
+  const iv = randomBytes(IV_BYTES)
+  const cipher = createCipheriv('aes-256-gcm', sealingKey(secret), iv).setAAD(Buffer.from(context))
+  const sealed = Buffer.concat([cipher.update(data), cipher.final()])
+  return Buffer.concat([iv, cipher.getAuthTag(), sealed])
+}
+
+/** Throws when the data was altered, belongs to another context or was sealed with another secret. */
+export function unseal(sealed: Uint8Array, secret: string, context: string): Uint8Array {
+  const bytes = Buffer.from(sealed)
+  const decipher = createDecipheriv('aes-256-gcm', sealingKey(secret), bytes.subarray(0, IV_BYTES), { authTagLength: TAG_BYTES })
+    .setAAD(Buffer.from(context)).setAuthTag(bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES))
+  return Buffer.concat([decipher.update(bytes.subarray(IV_BYTES + TAG_BYTES)), decipher.final()])
 }

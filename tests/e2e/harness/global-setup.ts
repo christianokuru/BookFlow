@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { createDatabase } from './database'
+import { OPERATOR_EMAIL } from './operator'
 import { PAYSTACK_SECRET_KEY, startFakePaystack } from './paystack'
 import { startFakeResend } from './resend'
 import { startWorker } from './worker'
@@ -31,6 +32,7 @@ export default async function globalSetup() {
         RESEND_WEBHOOK_SECRET: WEBHOOK_SECRET,
         GOOGLE_CLIENT_ID: 'e2e-client',
         GOOGLE_CLIENT_SECRET: 'e2e-google-secret',
+        OPERATOR_EMAILS: OPERATOR_EMAIL,
         PAYSTACK_SECRET_KEY,
         PAYSTACK_BASE_URL: paystack.url
       }

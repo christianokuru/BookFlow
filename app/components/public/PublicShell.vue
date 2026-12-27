@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Frame for pages that belong to a business: its name leads, BookFlow stays in the footer. */
 defineProps<{
-  business?: { name: string, slug: string, logoUrl: string | null } | null
+  business?: { name: string, slug: string, logoUrl: string | null, verified: boolean } | null
   /** Leaves room for a bar fixed to the bottom of small screens. */
   bottomBar?: boolean
   poweredBy?: boolean
@@ -19,6 +19,8 @@ defineProps<{
         >
           <PublicBusinessMark :name="business.name" :logo-url="business.logoUrl" :size="28" />
           <span class="truncate font-semibold text-highlighted">{{ business.name }}</span>
+          <UIcon v-if="business.verified" name="i-lucide-badge-check" class="-ms-1 size-4.5 shrink-0 text-primary" />
+          <span v-if="business.verified" class="sr-only">Verified by BookFlow</span>
         </NuxtLink>
         <NuxtLink v-else to="/" aria-label="BookFlow home" class="rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
           <AppLogo :size="26" />

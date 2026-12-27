@@ -43,12 +43,26 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 export const EMAIL_TEMPLATES = [
   'verify_email', 'reset_password', 'member_invitation',
   'booking_pending', 'booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'booking_reminder',
-  'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled', 'owner_payment_received', 'owner_payout_changed'
+  'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled', 'owner_payment_received', 'owner_payout_changed',
+  'owner_verification', 'operator_verification'
 ] as const
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number]
 
 export const EMAIL_STATUSES = ['queued', 'sending', 'sent', 'delivered', 'bounced', 'complained', 'failed', 'skipped'] as const
 export type EmailStatus = (typeof EMAIL_STATUSES)[number]
+
+/** `details_needed`: paid for, and waiting for the owner to send their details, the first time or again. */
+export const VERIFICATION_STATUSES = ['details_needed', 'submitted', 'approved', 'refused'] as const
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number]
+export const VERIFICATION_PHOTOS = ['id', 'selfie'] as const
+export type VerificationPhoto = (typeof VERIFICATION_PHOTOS)[number]
+export const ID_TYPES = ['nin', 'passport', 'drivers_licence', 'voters_card'] as const
+export type IdType = (typeof ID_TYPES)[number]
+export const ID_TYPE_LABELS: Record<IdType, string> = {
+  nin: 'National ID (NIN)', passport: 'International passport', drivers_licence: 'Driver\'s licence', voters_card: 'Voter\'s card'
+}
+/** Paid once, for the check itself. */
+export const VERIFICATION_FEE = { amountMinor: 500_000, currency: 'NGN' } as const
 
 export const CURRENCIES = ['NGN', 'GHS', 'KES', 'ZAR', 'USD', 'GBP', 'EUR'] as const
 export type Currency = (typeof CURRENCIES)[number]

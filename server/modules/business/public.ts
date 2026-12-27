@@ -8,6 +8,7 @@ import { getEffectivePlan } from '../billing/limits'
 import { mediaUrl } from '../media/service'
 import { ownsSlug } from './slug'
 import { acceptsOnlinePayment } from '../payouts/service'
+import { hasBadge } from '../verification/badge'
 import { getSchedule } from '../schedule/service'
 
 const DEFAULT_BRAND_COLOR = businessSettings.brandColor.default as string
@@ -23,7 +24,7 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
   if (!row) throw notFound('Business')
   const { business, settings } = row
 
-  const [hours, serviceRows, staff, plan, onlinePayment] = await Promise.all([
+  const [hours, serviceRows, staff, plan, onlinePayment, verified] = await Promise.all([
     getSchedule(db, business.id),
     db.select().from(services)
       .where(and(eq(services.businessId, business.id), eq(services.isActive, true), isNull(services.deletedAt)))
@@ -32,7 +33,8 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
       .where(and(eq(staffMembers.businessId, business.id), eq(staffMembers.isActive, true)))
       .orderBy(asc(staffMembers.sortOrder), asc(staffMembers.createdAt)),
     getEffectivePlan(db, business.id),
-    acceptsOnlinePayment(ctx, business)
+    acceptsOnlinePayment(ctx, business),
+    hasBadge(db, business.id)
   ])
 
   return {
@@ -55,6 +57,7 @@ export async function getPublicBusiness(ctx: AppContext, slug: string): Promise<
     minNoticeMinutes: settings.minNoticeMinutes,
     maxAdvanceDays: settings.maxAdvanceDays,
     onlinePayment,
+    verified,
     showBranding: !plan.features.removeBranding,
     hours,
     services: serviceRows.map(service => ({

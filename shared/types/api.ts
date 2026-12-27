@@ -1,6 +1,6 @@
 import type {
-  BookingStatus, BusinessCategory, EmailStatus, EmailTemplate, PaymentMethod, PaymentProviderName, PaymentStatus,
-  PlanId, Role, SubscriptionStatus
+  BookingStatus, BusinessCategory, EmailStatus, EmailTemplate, IdType, PaymentMethod, PaymentProviderName, PaymentStatus,
+  PlanId, Role, SubscriptionStatus, VerificationPhoto, VerificationStatus
 } from '../utils/constants'
 
 /** Response shapes. Dates are ISO-8601 strings in UTC; money is integer minor units. */
@@ -11,6 +11,8 @@ export interface MembershipDto { businessId: string, name: string, slug: string,
 export interface MeDto {
   user: { id: string, name: string, email: string, image: string | null }
   businesses: MembershipDto[]
+  /** Runs BookFlow itself and may review verifications. */
+  isOperator: boolean
 }
 
 export interface BusinessDto {
@@ -45,6 +47,8 @@ export interface PublicBusinessDto {
   address: string | null, city: string | null, timezone: string, currency: string, logoUrl: string | null
   brandColor: string, bookingEnabled: boolean, cancellationPolicy: string | null, bookingInstructions: string | null
   minNoticeMinutes: number, maxAdvanceDays: number, showBranding: boolean
+  /** BookFlow has checked who runs it. */
+  verified: boolean
   /** Whether deposits can be paid by card or transfer while booking. */
   onlinePayment: boolean
   hours: DayScheduleDto[]
@@ -87,7 +91,7 @@ export interface PublicBookingDto {
   canCancel: boolean, canReschedule: boolean, changeWindowHours: number
   /** Something is owed and it can be paid online. */
   canPayOnline: boolean
-  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
+  business: { name: string, slug: string, phone: string | null, email: string, address: string | null, city: string | null, timezone: string, logoUrl: string | null, brandColor: string, showBranding: boolean, verified: boolean, bookingInstructions: string | null, cancellationPolicy: string | null }
 }
 export interface CreatedBookingDto { token: string, booking: PublicBookingDto }
 
@@ -158,3 +162,23 @@ export interface NotificationDto {
 }
 
 export interface SignInOptionsDto { google: boolean }
+
+export interface VerificationDetails { legalName: string | null, idType: IdType | null, registrationNumber: string | null, profileUrl: string | null }
+/** What the owner sees. */
+export interface VerificationDto extends VerificationDetails {
+  /** False until BookFlow can take the fee and someone is there to review. */
+  available: boolean
+  feeMinor: number, currency: string
+  status: VerificationStatus | 'none'
+  /** Whether customers see the badge. An approved business loses it by changing its name. */
+  hasBadge: boolean
+  /** Whether details can be sent now. */
+  canSubmit: boolean
+  note: string | null, photos: VerificationPhoto[], decidedAt: string | null
+}
+/** What the operator sees. */
+export interface VerificationReviewDto extends VerificationDetails {
+  businessId: string, businessName: string, currentName: string, slug: string, category: BusinessCategory, city: string | null
+  phone: string | null, email: string, businessCreatedAt: string, submittedBy: { name: string, email: string } | null
+  status: VerificationStatus, note: string | null, photos: VerificationPhoto[], submittedAt: string, decidedAt: string | null
+}

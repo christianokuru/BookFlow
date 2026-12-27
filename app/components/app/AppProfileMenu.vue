@@ -10,6 +10,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
   [{ label: me.value?.user.name, slot: 'account', type: 'label' }],
   [
     ...(can('business:update') ? [{ label: 'Settings', icon: 'i-lucide-settings', to: '/dashboard/settings' }] : []),
+    ...(me.value?.isOperator ? [{ label: 'Review verifications', icon: 'i-lucide-badge-check', to: '/admin' }] : []),
     ...(can('billing:read') ? [{ label: 'Billing', icon: 'i-lucide-credit-card', to: '/dashboard/billing' }] : []),
     {
       label: colorMode.value === 'dark' ? 'Light mode' : 'Dark mode',

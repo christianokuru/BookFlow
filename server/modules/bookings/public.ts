@@ -10,6 +10,7 @@ import { mediaUrl } from '../media/service'
 import { startBookingCheckout } from '../checkout/start'
 import { acceptsOnlinePayment } from '../payouts/service'
 import { getPaymentSummary } from '../payments/service'
+import { hasBadge } from '../verification/badge'
 import { changeStatus, rescheduleBooking } from './change'
 import { assertCustomerMay, customerMay } from './policy'
 
@@ -32,10 +33,11 @@ async function findByToken(ctx: AppContext, token: string) {
 
 export async function getPublicBooking(ctx: AppContext, token: string, now = new Date()): Promise<PublicBookingDto> {
   const { booking, business, settings, staff } = await findByToken(ctx, token)
-  const [payment, plan, onlinePayment] = await Promise.all([
+  const [payment, plan, onlinePayment, verified] = await Promise.all([
     getPaymentSummary(ctx.db, business.id, booking.id),
     getEffectivePlan(ctx.db, business.id),
-    acceptsOnlinePayment(ctx, business)
+    acceptsOnlinePayment(ctx, business),
+    hasBadge(ctx.db, business.id)
   ])
   return {
     reference: booking.reference,
@@ -72,6 +74,7 @@ export async function getPublicBooking(ctx: AppContext, token: string, now = new
       // Same rule as the booking page: custom colours are a plan feature.
       brandColor: plan.features.customBrandColor ? settings.brandColor : DEFAULT_BRAND_COLOR,
       showBranding: !plan.features.removeBranding,
+      verified,
       bookingInstructions: settings.bookingInstructions,
       cancellationPolicy: settings.cancellationPolicy
     }

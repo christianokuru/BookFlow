@@ -42,6 +42,17 @@ export function defineUserHandler<T>(handler: (scope: UserScope) => Promise<T>) 
   })
 }
 
+/** The people who run BookFlow, listed in OPERATOR_EMAILS. Everyone else gets the 404 of a route that does not exist. */
+export const isOperator = (ctx: AppContext, user: Pick<SessionUser, 'email' | 'emailVerified'>) =>
+  user.emailVerified && ctx.env.operatorEmails.includes(user.email.toLowerCase())
+
+export function defineOperatorHandler<T>(handler: (scope: UserScope) => Promise<T>) {
+  return defineUserHandler(async (scope) => {
+    if (!isOperator(scope.ctx, scope.user)) throw notFound('Page')
+    return handler(scope)
+  })
+}
+
 /**
  * For routes under /api/businesses/[businessId]. The id in the URL is only a selector:
  * membership and permission are checked in the database on every request. Non-members get

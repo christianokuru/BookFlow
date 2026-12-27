@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm'
 import type { CheckoutDto } from '../../../shared/types/api'
-import type { PlanId } from '../../../shared/utils/constants'
+import { VERIFICATION_FEE, type PlanId } from '../../../shared/utils/constants'
 import { onlinePaymentFee, outstandingBalance } from '../../../shared/utils/payments'
 import type { Tx } from '../../db/client'
 import { bookings, checkouts, plans } from '../../db/schema'
@@ -12,9 +12,10 @@ import { findPayoutAccount } from '../payouts/service'
 import { lockPayment } from '../payments/ledger'
 import { requireGateway } from '../payments/providers'
 import type { InitializeInput } from '../payments/providers/types'
+import { assertCanBuyVerification } from '../verification/service'
 
 type Draft = Pick<typeof checkouts.$inferInsert, 'businessId' | 'amountMinor' | 'currency' | 'platformFeeMinor'>
-  & ({ purpose: 'booking', paymentId: string } | { purpose: 'subscription', planId: PlanId })
+  & ({ purpose: 'booking', paymentId: string } | { purpose: 'subscription', planId: PlanId } | { purpose: 'verification' })
 
 /** Someone who comes back within this time gets the same page, so they cannot pay for one thing twice. */
 const REUSE = sql`now() - interval '30 minutes'`
@@ -53,6 +54,12 @@ export async function startPlanCheckout(ctx: AppContext, target: { businessId: s
     ({ purpose: 'subscription', businessId, planId, amountMinor: plan.priceMinor, currency: plan.currency }))
 }
 
+export const startVerificationCheckout = (ctx: AppContext, target: { businessId: string, email: string }): Promise<CheckoutDto> =>
+  openCheckout(ctx, { customerEmail: target.email }, async (tx) => {
+    await assertCanBuyVerification(tx, ctx, target.businessId)
+    return { purpose: 'verification', businessId: target.businessId, ...VERIFICATION_FEE }
+  })
+
 /**
  * The intent is stored before anyone can pay, and no transaction stays open while talking to the
  * gateway. `prepare` decides the amount from the database; the browser never sends one.
@@ -67,7 +74,9 @@ async function openCheckout(
     const draft = await prepare(tx)
     const [open] = await tx.select().from(checkouts).where(and(
       eq(checkouts.businessId, draft.businessId),
-      draft.purpose === 'booking' ? eq(checkouts.paymentId, draft.paymentId) : eq(checkouts.planId, draft.planId),
+      eq(checkouts.purpose, draft.purpose),
+      draft.purpose === 'booking' ? eq(checkouts.paymentId, draft.paymentId) : undefined,
+      draft.purpose === 'subscription' ? eq(checkouts.planId, draft.planId) : undefined,
       eq(checkouts.provider, gateway.name),
       eq(checkouts.amountMinor, draft.amountMinor),
       eq(checkouts.status, 'open'),

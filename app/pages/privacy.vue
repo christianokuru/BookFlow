@@ -22,6 +22,10 @@ const SECTIONS = [
     paragraphs: ['We store your name, email address, a hashed version of your password, your business profile and settings, the images you upload, and everything your team records in BookFlow. Your active sessions are stored with the IP address and browser they came from, so that access can be checked and revoked.', 'If you sign in with Google, we receive your name and email address from Google. We do not get your Google password and cannot see anything else in your Google account.']
   },
   {
+    heading: 'When you ask to be verified',
+    paragraphs: ['You send a photo of an identity document, a photo of yourself holding it, your legal name and a link to your business page. The photos are stored encrypted, only the people who run BookFlow can open them, and they are deleted as soon as we have decided. Photos you upload without sending the form are deleted after a day. We keep your legal name, the type of document, the registration number, the link and the result for as long as your business is on BookFlow, so that we can answer reports of fraud. Customers only see the badge.']
+  },
+  {
     heading: 'Cookies and storage on your device',
     paragraphs: ['There are no advertising or analytics trackers. BookFlow only uses what it needs to work:'],
     list: [
@@ -38,7 +42,7 @@ const SECTIONS = [
       'Neon, which hosts the database.',
       'Resend, which delivers emails.',
       'Google, if you choose to sign in with it.',
-      'Paystack, which processes payments for business plans. It receives the email address of the person paying and the amount, and handles their card or bank details. BookFlow never sees those.'
+      'Paystack, which processes payments for business plans and verification. It receives the email address of the person paying and the amount, and handles their card or bank details. BookFlow never sees those.'
     ]
   },
   {

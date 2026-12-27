@@ -10,7 +10,7 @@ const SECTIONS = [
   },
   {
     heading: 'Payments and refunds',
-    paragraphs: ['Booking is free, and no payment is taken when you book. You pay the business directly, after the service. A payment appears as received once the business records it.', 'BookFlow does not check who runs a business, does not hold money and cannot return a payment. Do not send money before the appointment to someone you do not know. Payments, refunds, the quality of the service and any dispute about them are between the customer and the business.']
+    paragraphs: ['Booking is free, and no payment is taken when you book. You pay the business directly, after the service. A payment appears as received once the business records it.', 'BookFlow does not hold money and cannot return a payment. Do not send money before the appointment to someone you do not know. Payments, refunds, the quality of the service and any dispute about them are between the customer and the business.']
   },
   {
     heading: 'If you run a business on BookFlow',
@@ -22,6 +22,10 @@ const SECTIONS = [
       'Keep your password private, and give team members only the access they need.',
       'Not upload anything unlawful, misleading or belonging to someone else.'
     ]
+  },
+  {
+    heading: 'The Verified badge',
+    paragraphs: ['BookFlow has only checked businesses that show the Verified badge. It means that, on the day of the check, we compared an owner\'s identity document with their photo and saw that they control the business\'s page. It is not a promise about the quality of the service, and it does not make BookFlow responsible for the business.', 'The fee is paid once and covers the check, whatever the result. If something is missing you can send it again without paying. We can refuse a business or take the badge away, for example after reports of fraud, and it disappears when the business changes its name until we have checked it again.']
   },
   {
     heading: 'Plans',

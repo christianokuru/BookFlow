@@ -71,9 +71,21 @@ This sets the plan and period, clears the request and records a paid invoice at 
 - A reference can be used once per business, so running the command twice does not extend twice.
 - `npm run plan:set -- <slug> free` ends a paid plan immediately. No invoice is written.
 
+## The Verified badge
+
+A business pays ₦5,000 once (`VERIFICATION_FEE` in `shared/utils/constants.ts`), sends its details and is reviewed by hand at `/admin`.
+
+```
+paid → details_needed → submitted → approved
+             ▲              ├─────→ refused ─┐
+             └── ask again ─┴──── reopen ────┘
+```
+
+The fee covers the check, whatever the result, and is never charged twice. If someone does pay twice, `[verification] paid twice` is logged with the reference to refund. The badge is hidden when the business changes its name or the checked person stops being an owner; it can then send its details again for free.
+
 ## Online checkout
 
-Used for plans. Everything about booking payments, deposits and payouts in this section is paused, see above.
+Used for plans and the Verified badge. Everything about booking payments, deposits and payouts in this section is paused, see above.
 
 Paystack is connected through `PaymentProvider` (`server/modules/payments/providers/types.ts`). Everything outside `providers/` is independent of the gateway. Without `PAYSTACK_SECRET_KEY` there is no checkout: payments are recorded by hand and plans are requested.
 

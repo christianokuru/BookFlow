@@ -15,6 +15,8 @@ export interface AppEnv {
   paystackBaseUrl: string
   /** Without it people sign in with email and password only. */
   google?: { clientId: string, clientSecret: string }
+  /** Who runs BookFlow: may review verifications. Nobody when empty, and then none are sold. */
+  operatorEmails: string[]
   isDev: boolean
 }
 
@@ -55,6 +57,7 @@ export function resolveEnv(bindings: CloudflareEnv = {}): AppEnv {
     paystackWebhookSecret: read('PAYSTACK_WEBHOOK_SECRET'),
     paystackBaseUrl: read('PAYSTACK_BASE_URL') ?? 'https://api.paystack.co',
     google: clientId && clientSecret ? { clientId, clientSecret } : undefined,
+    operatorEmails: (read('OPERATOR_EMAILS') ?? '').toLowerCase().split(',').map(email => email.trim()).filter(Boolean),
     isDev
   }
 }

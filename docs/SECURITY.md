@@ -42,6 +42,8 @@ Paths are relative to `server/` unless they start with `shared/` or `app/`.
 | Forged webhook | Signature over the raw body, with a time limit (except Paystack's older header) | `modules/notifications/webhook.ts`, `modules/payments/providers` | `security-http`, `security-payments`, `e2e/api/journey` |
 | Faked or repeated online payment | Amount set by the server; every report is checked with the gateway's API for status, amount and currency; settled once under a lock | `modules/checkout` | `security-payments`, `checkout`, `e2e/ui/payments` |
 | Fake business collecting money through BookFlow | Deposits and online booking payments are off on the server; customers are told not to pay before the service | `shared/utils/features.ts` | `booking-payments-off`, `e2e/ui/payments` |
+| Fake Verified badge | Only an operator's decision grants it; worked out on every read from the checked name and owner; check marks and "verified" are refused in business names | `modules/verification` | `security-verification` |
+| Leaking identity documents | Encrypted with AES-256-GCM, bound to business and kind; only operators can open them; deleted with the decision, or after a day if never sent | `modules/verification/photos.ts` | `security-verification` |
 | Diverting payouts | Owner only; the bank's account name is shown first; all owners are emailed | `modules/payouts` | `security-tenancy`, `checkout` |
 | Taking over an old booking link | Earlier slugs stay reserved, 5 changes in 30 days | `modules/business/slug.ts` | `business` |
 | Script injection | Vue escaping, per-response CSP nonce, escaped JSON-LD | `plugins/csp.ts`, `app/utils/business-seo.ts` | `e2e/api/worker`, `public-pages`; every browser test fails on a CSP violation |
@@ -71,7 +73,8 @@ Integration tests are `tests/integration/<name>.test.ts`, unit tests `tests/unit
 
 Known, accepted for now, and worth revisiting as the product grows:
 
-- **Businesses are not verified.** A fake one can still ask a customer for money by phone or WhatsApp. The booking pages warn against it, but BookFlow cannot see or stop it.
+- **The Verified badge rests on a person looking at photos.** A good forgery can pass, and nothing is checked against the NIN or CAC registers. An operator's mailbox or Google account opens the review page, so protect it with two-factor sign-in. Deleted photos remain in Neon's restore history, still encrypted, until it expires. Changing `BETTER_AUTH_SECRET` makes photos that are waiting unreadable: use "Ask again".
+- **Other businesses are not checked.** A fake one can still ask a customer for money by phone or WhatsApp. The booking pages warn against it, but BookFlow cannot see or stop it.
 - **A booking link is a password in a URL.** Whoever has it can see the customer's details and change the booking. It does not expire and cannot be revoked one by one; rotating `BOOKING_LINK_SECRET` revokes all of them. Request logs contain these URLs, so limit who can read them.
 - **A stolen owner session can change the payout account.** The email to the owner is the only warning; the password is not asked for again. Re-authentication or a delay before the first payout is the next step.
 - **Refunds and chargebacks are not synchronised.** They are made at the gateway and recorded by hand, so the ledger is wrong until someone does.

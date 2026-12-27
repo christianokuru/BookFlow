@@ -18,6 +18,7 @@ export function createTestContext(envOverrides: Partial<AppContext['env']> = {})
       resendBaseUrl: 'http://127.0.0.1:9',
       paystackBaseUrl: 'http://127.0.0.1:9',
       emailFrom: 'BookFlow <bookings@test.local>',
+      operatorEmails: [],
       isDev: true,
       ...envOverrides
     },

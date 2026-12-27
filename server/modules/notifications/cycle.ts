@@ -4,8 +4,9 @@ import type { AppContext } from '../../lib/context'
 import { reconcileCheckouts } from '../checkout/settle'
 import { dispatchEmails } from './dispatch'
 import { queueDueReminders } from './outbox'
+import { purgeUnsentPhotos } from '../verification/photos'
 
-export type CycleResult = Record<'payments' | 'reminders' | 'emails' | 'cleanup', unknown>
+export type CycleResult = Record<'payments' | 'reminders' | 'emails' | 'photos' | 'cleanup', unknown>
 
 /** Everything the cron runs. Steps are independent: one failing must not hold back the others. */
 export async function runNotificationCycle(ctx: AppContext): Promise<CycleResult> {
@@ -22,6 +23,7 @@ export async function runNotificationCycle(ctx: AppContext): Promise<CycleResult
     payments: await step('payments', () => reconcileCheckouts(ctx)),
     reminders: await step('reminders', () => queueDueReminders(ctx.db)),
     emails: await step('emails', () => dispatchEmails(ctx, { limit: 200 })),
+    photos: await step('photos', () => purgeUnsentPhotos(ctx.db)),
     cleanup: await step('cleanup', async () => {
       const { rowCount } = await ctx.db.delete(requestLimits).where(lt(requestLimits.resetAt, sql`now()`))
       return rowCount

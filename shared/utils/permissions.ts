@@ -24,7 +24,9 @@ export const PERMISSIONS = {
   'analytics:read': ['owner', 'admin'],
   'notifications:read': ['owner', 'admin'],
   'billing:read': ['owner', 'admin'],
-  'billing:write': ['owner']
+  'billing:write': ['owner'],
+  // Holds the owner's identity details.
+  'verification:manage': ['owner']
 } as const satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof PERMISSIONS

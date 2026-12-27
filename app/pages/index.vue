@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { VERIFICATION_FEE } from '#shared/utils/constants'
+
 const { origin } = useRequestURL()
 const title = 'BookFlow · Online booking for service businesses'
 const description = 'A booking page for makeup artists, barbers, photographers, cleaners and tutors in Nigeria. Share one link, show your prices and open times, and stop double bookings.'
@@ -19,6 +21,7 @@ const STEPS = [
 ]
 const FAQ = [
   { question: 'Can customers pay me through BookFlow?', answer: 'No. Booking is free, which makes it easier for new customers to trust you. They pay you directly after the service, by cash, transfer or POS. Record it and the balance updates.' },
+  { question: 'Can I prove that my business is real?', answer: `Yes. For a one-time ${formatMoney(VERIFICATION_FEE.amountMinor)} we check your ID and that your business page is yours. If all is well, a Verified badge appears on your booking page and on every booking.` },
   { question: 'Do customers need to create an account?', answer: 'No. They give their name, phone number and email, and get a private link where they can see, move or cancel their booking.' },
   { question: 'Does BookFlow send WhatsApp messages?', answer: 'No. Automatic messages go by email. Your page has a WhatsApp button so customers can reach you, and you can share your booking link in any chat.' },
   { question: 'Can I approve bookings before they are confirmed?', answer: 'Yes. New bookings wait for your approval by default, and the time is held in the meantime. You can turn on automatic confirmation instead.' },

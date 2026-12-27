@@ -5,7 +5,7 @@ import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
 import { enforceLimit } from '../../lib/rate-limit'
 import { sendEmail, type EmailMessage, type SendResult } from './resend'
-import { buildAuthEmail, buildInvitationEmail, buildPayoutChangedEmail } from './templates/account'
+import { buildAuthEmail, buildInvitationEmail, buildPayoutChangedEmail, buildReviewRequestEmail, buildVerificationEmail } from './templates/account'
 
 export interface AuthEmail {
   template: 'verify_email' | 'reset_password'
@@ -26,6 +26,10 @@ export interface InvitationEmail {
 }
 
 export interface PayoutChangedEmail { businessId: string, businessName: string, to: string, change: string }
+
+export interface VerificationEmail {
+  businessId: string, businessName: string, to: string, decision: 'approve' | 'return' | 'refuse', note: string | null
+}
 
 const RETRY_DELAYS_MS = [300, 1200]
 /** Three tries must fit in the 30 seconds a Worker gets after responding. */
@@ -49,6 +53,13 @@ export async function sendInvitationEmail(ctx: AppContext, input: InvitationEmai
 
 export const sendPayoutChangedEmail = (ctx: AppContext, input: PayoutChangedEmail) =>
   sendInline(ctx, 'owner_payout_changed', input.businessId, buildPayoutChangedEmail(ctx.env, input))
+
+export const sendVerificationEmail = (ctx: AppContext, input: VerificationEmail) =>
+  sendInline(ctx, 'owner_verification', input.businessId, buildVerificationEmail(ctx.env, input))
+
+/** Not filed under the business: its email log would show the operator's address. */
+export const sendReviewRequestEmail = (ctx: AppContext, input: { to: string, businessName: string }) =>
+  sendInline(ctx, 'operator_verification', null, buildReviewRequestEmail(ctx.env, input))
 
 /**
  * Account emails. Most carry secrets, so they bypass the outbox: sent straight away, retried briefly,

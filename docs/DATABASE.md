@@ -32,6 +32,8 @@ erDiagram
   businesses ||--o{ subscription_invoices : pays
   businesses ||--o| payout_accounts : "is paid into"
   businesses ||--o{ checkouts : "collects through"
+  businesses ||--o| verifications : "is checked in"
+  verifications ||--o{ verification_photos : "holds until decided"
   businesses ||--o{ business_slug_aliases : "was known as"
 ```
 

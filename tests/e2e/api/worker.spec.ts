@@ -71,7 +71,7 @@ test.describe('Worker responses', () => {
       seen.add(path)
       const code = await (await request.get(path)).text()
       // BETTER_AUTH_SECRET is not listed: the Better Auth client mentions the name, never a value.
-      expect(code, path).not.toMatch(/BOOKING_LINK_SECRET|RESEND_API_KEY|GOOGLE_CLIENT|HYPERDRIVE|DATABASE_URL|postgres(ql)?:\/\/|e2e-(auth|link|google)-secret/)
+      expect(code, path).not.toMatch(/BOOKING_LINK_SECRET|RESEND_API_KEY|GOOGLE_CLIENT|OPERATOR_EMAILS|HYPERDRIVE|DATABASE_URL|postgres(ql)?:\/\/|e2e-(auth|link|google)-secret/)
       for (const match of code.matchAll(/["'](?:\.\/|\/_nuxt\/|_nuxt\/)([\w.-]+\.js)["']/g)) queue.push(`/_nuxt/${match[1]}`)
     }
     expect(seen.size).toBeGreaterThan(5)

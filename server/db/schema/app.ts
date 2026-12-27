@@ -4,8 +4,8 @@ import {
   smallint, text, timestamp, unique, uniqueIndex, uuid
 } from 'drizzle-orm/pg-core'
 import {
-  BOOKING_STATUSES, BUSINESS_CATEGORIES, EMAIL_STATUSES, EMAIL_TEMPLATES, PAYMENT_METHODS, PAYMENT_PROVIDERS,
-  PAYMENT_STATUSES, ROLES, SUBSCRIPTION_STATUSES
+  BOOKING_STATUSES, BUSINESS_CATEGORIES, EMAIL_STATUSES, EMAIL_TEMPLATES, ID_TYPES, PAYMENT_METHODS, PAYMENT_PROVIDERS,
+  PAYMENT_STATUSES, ROLES, SUBSCRIPTION_STATUSES, VERIFICATION_PHOTOS, VERIFICATION_STATUSES
 } from '../../../shared/utils/constants'
 import { user } from './auth'
 
@@ -442,7 +442,7 @@ export const subscriptionInvoices = pgTable('subscription_invoices', {
 export const checkouts = pgTable('checkouts', {
   id: id(),
   businessId: businessId(),
-  purpose: text('purpose', { enum: ['booking', 'subscription'] }).notNull(),
+  purpose: text('purpose', { enum: ['booking', 'subscription', 'verification'] }).notNull(),
   paymentId: uuid('payment_id'),
   planId: text('plan_id').references(() => plans.id),
   provider: paymentProviderEnum('provider').notNull(),
@@ -463,8 +463,48 @@ export const checkouts = pgTable('checkouts', {
   index('checkouts_payment_idx').on(t.paymentId),
   index('checkouts_open_idx').on(t.createdAt).where(sql`${t.status} = 'open'`),
   check('checkouts_target', sql`(${t.purpose} = 'booking' AND ${t.paymentId} IS NOT NULL AND ${t.planId} IS NULL)
-    OR (${t.purpose} = 'subscription' AND ${t.planId} IS NOT NULL AND ${t.paymentId} IS NULL)`),
+    OR (${t.purpose} = 'subscription' AND ${t.planId} IS NOT NULL AND ${t.paymentId} IS NULL)
+    OR (${t.purpose} = 'verification' AND ${t.planId} IS NULL AND ${t.paymentId} IS NULL)`),
   check('checkouts_amounts', sql`${t.amountMinor} > 0 AND ${t.platformFeeMinor} >= 0 AND ${t.platformFeeMinor} <= ${t.amountMinor}`)
+])
+
+// ─────────────────────────── Verification ───────────────────────────
+
+/** One row per business that has paid for a check. Kept after the decision; the photos are not. */
+export const verifications = pgTable('verifications', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: VERIFICATION_STATUSES }).notNull().default('details_needed'),
+  /** The name that was checked. The badge is only valid under it. */
+  businessName: text('business_name'),
+  legalName: text('legal_name'),
+  idType: text('id_type', { enum: ID_TYPES }),
+  registrationNumber: text('registration_number'),
+  profileUrl: text('profile_url'),
+  submittedBy: uuid('submitted_by').references(() => user.id, { onDelete: 'set null' }),
+  submittedAt: ts('submitted_at'),
+  /** The operator's words to the owner. */
+  note: text('note'),
+  decidedBy: uuid('decided_by').references(() => user.id, { onDelete: 'set null' }),
+  decidedAt: ts('decided_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt()
+}, t => [
+  index('verifications_status_idx').on(t.status, t.submittedAt),
+  check('verifications_status', sql`${t.status} IN ('details_needed', 'submitted', 'approved', 'refused')`),
+  check('verifications_complete', sql`${t.status} NOT IN ('submitted', 'approved') OR (${t.businessName} IS NOT NULL
+    AND ${t.legalName} IS NOT NULL AND ${t.idType} IS NOT NULL AND ${t.profileUrl} IS NOT NULL AND ${t.submittedAt} IS NOT NULL)`)
+])
+
+/** Encrypted photos of an identity document. Deleted with the decision, see modules/verification/photos.ts. */
+export const verificationPhotos = pgTable('verification_photos', {
+  businessId: uuid('business_id').notNull().references(() => verifications.businessId, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: VERIFICATION_PHOTOS }).notNull(),
+  contentType: text('content_type').notNull(),
+  data: bytea('data').notNull(),
+  createdAt: createdAt()
+}, t => [
+  primaryKey({ columns: [t.businessId, t.kind] }),
+  check('verification_photos_kind', sql`${t.kind} IN ('id', 'selfie')`)
 ])
 
 // ─────────────────────────── Notifications ───────────────────────────
