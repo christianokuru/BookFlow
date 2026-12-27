@@ -8,7 +8,7 @@ useSeoMeta({ description, ogTitle: 'BookFlow pricing', ogDescription: descriptio
 
 const FAQ = [
   { question: 'What happens when I reach my monthly bookings?', answer: 'Existing bookings are not affected. New bookings stop until the next month starts or you move to a bigger plan.' },
-  { question: 'How do I upgrade?', answer: 'Create your business on the free plan, then choose a plan on the billing page in your dashboard and pay by card or transfer. You pay one month at a time and nothing renews by itself.' },
+  { question: 'How do I upgrade?', answer: 'Create your business on the free plan, then choose a plan on the billing page in your dashboard and pay by card or transfer. You pay for a month, or for a year with two months free. Nothing renews by itself: we email you before your plan ends.' },
   { question: 'What happens if a paid plan ends?', answer: 'Your account goes back to the free limits. Your bookings, customers and payment records stay where they are.' },
   { question: 'What does the Verified badge cost?', answer: `${formatMoney(VERIFICATION_FEE.amountMinor)} once, on any plan. The fee pays for the check, so it is not returned if we cannot verify you. Sending corrections is free.` },
   { question: 'Does BookFlow take a share of my bookings?', answer: 'No. Customers pay you directly and BookFlow takes nothing from it. You only pay for your plan.' }

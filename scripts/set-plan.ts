@@ -6,6 +6,7 @@
  */
 import { parseArgs } from 'node:util'
 import pg from 'pg'
+import { planPrice } from '../shared/utils/plans.ts'
 
 const USAGE = 'Usage: npm run plan:set -- <slug> <free|starter|professional|business> [--months 1] --reference <bank reference>'
 
@@ -68,7 +69,7 @@ async function setPlan(client: pg.Client, { slug, planId, months, reference }: R
   await client.query(`
     INSERT INTO subscription_invoices (business_id, plan_id, amount_minor, currency, status, reference, period_start, period_end)
     VALUES ($1, $2, $3, $4, 'paid', $5, $6, $7)`,
-  [current.business_id, planId, Number(plan.price_minor) * months, plan.currency, reference, period.starts_at, period.ends_at])
+  [current.business_id, planId, planPrice(Number(plan.price_minor), months), plan.currency, reference, period.starts_at, period.ends_at])
   return `${current.name} is on ${plan.name} until ${period.ends_at.toISOString()}. Invoice recorded with reference ${reference}.`
 }
 

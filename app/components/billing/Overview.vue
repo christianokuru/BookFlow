@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import type { PlanDto, SubscriptionDto } from '#shared/types/api'
+import { planPrice, YEAR_FREE_MONTHS } from '#shared/utils/plans'
 import { useAction } from '~/composables/useAction'
 
-const { api, business, can } = useBusiness()
+const route = useRoute()
+const { api, business, businesses, can, selectBusiness } = useBusiness()
+// The link in a reminder email names the business it is about.
+const linked = businesses.value.find(({ slug }) => slug === route.query.business)
+if (linked) selectBusiness(linked.businessId)
 const canChange = can('billing:write')
 const { data: subscription, error: subscriptionError, refresh: refreshSubscription } = useFetch<SubscriptionDto>(() => `${api.value}/subscription`)
 const { data: plans, error: plansError, refresh: refreshPlans } = useFetch<PlanDto[]>('/api/plans')
@@ -41,10 +46,23 @@ function excess(plan: PlanDto): string[] {
 }
 
 const paysOnline = (plan: PlanDto | null) => !!plan?.priceMinor && !!subscription.value?.onlineCheckout
+const cycle = ref<'month' | 'year'>('month')
+const CYCLES = [{ label: 'Monthly', value: 'month' as const }, { label: `Yearly, ${YEAR_FREE_MONTHS} months free`, value: 'year' as const }]
+/** Only an online payment can be for a year; a request is for the plan alone. */
+const months = computed(() => cycle.value === 'year' && subscription.value?.onlineCheckout ? 12 : 1)
 const choice = ref<PlanDto | null>(null)
 const choiceOpen = computed({ get: () => !!choice.value, set: (isOpen) => { if (!isOpen) choice.value = null } })
 const { pending, error: requestError, run, clearError } = useAction()
 watch(choice, clearError)
+
+const stopRenewLink = watch([subscription, plans], () => {
+  if (!subscription.value || !plans.value) return
+  const plan = plans.value.find(({ id }) => id === route.query.renew) ?? null
+  if (canChange && paysOnline(plan)) choice.value = plan
+  // Reloading the page should not open it again.
+  if (route.query.renew) void navigateTo({ query: { ...route.query, renew: undefined, business: undefined } }, { replace: true })
+  void nextTick(() => stopRenewLink())
+}, { immediate: true })
 
 const { leaving, pay } = useCheckout()
 const invoicesBefore = ref<number | null>(null)
@@ -55,13 +73,13 @@ const dialog = computed(() => {
   const plan = choice.value
   const current = subscription.value
   if (!plan || !current) return { title: '', description: '', confirm: '' }
-  const price = formatMoney(plan.priceMinor, plan.currency)
   if (paysOnline(plan)) {
+    const price = formatMoney(planPrice(plan.priceMinor, months.value), plan.currency)
     const isRenewal = plan.id === current.plan.id
     const credit = !isRenewal && current.plan.priceMinor && current.currentPeriodEnd ? ` The time left on ${current.plan.name} is added as extra days of the same value.` : ''
     return {
       title: isRenewal ? `Renew ${plan.name}?` : `Move to ${plan.name}?`,
-      description: `You pay ${price} for one month on Paystack's secure page. ${isRenewal ? 'It is added to the time you have already paid for.' : 'The plan starts as soon as the payment is confirmed.'}${credit} It does not renew by itself.`,
+      description: `You pay ${price} for ${months.value === 12 ? 'one year' : 'one month'} on Paystack's secure page. ${isRenewal ? 'It is added to the time you have already paid for.' : 'The plan starts as soon as the payment is confirmed.'}${credit} It does not renew by itself.`,
       confirm: `Pay ${price}`
     }
   }
@@ -69,19 +87,19 @@ const dialog = computed(() => {
     title: `Request the ${plan.name} plan?`,
     description: plan.id === 'free'
       ? 'You keep your current plan until the period you paid for ends, then move to Free.'
-      : `${price} a month. Nothing is charged now. We record your request and activate the plan after your payment is confirmed.`,
+      : `${formatMoney(plan.priceMinor, plan.currency)} a month. Nothing is charged now. We record your request and activate the plan after your payment is confirmed.`,
     confirm: 'Send request'
   }
 })
 const actionLabel = (plan: PlanDto) => {
   if (!paysOnline(plan)) return isDowngrade(plan) ? 'Request downgrade' : 'Request upgrade'
-  return plan.id === subscription.value?.plan.id ? 'Renew for a month' : isDowngrade(plan) ? `Switch to ${plan.name}` : `Upgrade to ${plan.name}`
+  return plan.id === subscription.value?.plan.id ? (months.value === 12 ? 'Renew for a year' : 'Renew for a month') : isDowngrade(plan) ? `Switch to ${plan.name}` : `Upgrade to ${plan.name}`
 }
 
 async function requestChange() {
   const planId = choice.value?.id
   if (!planId) return
-  if (paysOnline(choice.value)) return run(() => pay(`${api.value}/subscription/checkout`, { planId }))
+  if (paysOnline(choice.value)) return run(() => pay(`${api.value}/subscription/checkout`, { planId, months: months.value }))
   const done = await run(async () => {
     subscription.value = await $fetch<SubscriptionDto>(`${api.value}/subscription/change`, { method: 'POST', body: { planId } })
   }, { success: 'Request recorded' })
@@ -137,15 +155,17 @@ const withdraw = () => runWithdraw(async () => {
       <section aria-labelledby="plans-heading">
         <h2 id="plans-heading" class="text-base font-semibold text-highlighted">Plans</h2>
         <p class="mt-0.5 mb-4 text-sm text-muted">
-          <template v-if="subscription.onlineCheckout">Pay by card or transfer, one month at a time. Your plan starts as soon as the payment is confirmed.</template>
+          <template v-if="subscription.onlineCheckout">Pay by card or transfer, for a month or a year. Your plan starts as soon as the payment is confirmed.</template>
           <template v-else>Requesting a plan charges nothing: we record it and activate the plan once your payment is confirmed.</template>
           <template v-if="!canChange"> Only the owner can change the plan.</template>
         </p>
+        <AppSegmented v-if="subscription.onlineCheckout" v-model="cycle" :items="CYCLES" aria-label="How long to pay for" class="mb-4 max-w-sm" />
         <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <BillingPlanCard
             v-for="plan in plans"
             :key="plan.id"
             :plan="plan"
+            :months="months"
             :state="planState(plan)"
             :can-change="canChange"
             :action-label="actionLabel(plan)"
@@ -166,9 +186,10 @@ const withdraw = () => runWithdraw(async () => {
       :loading="pending || leaving"
       @confirm="requestChange"
     >
-      <div v-if="requestError || (choice && excess(choice).length)" class="space-y-3">
+      <div v-if="choice && (requestError || paysOnline(choice) || excess(choice).length)" class="space-y-3">
+        <AppSegmented v-if="paysOnline(choice)" v-model="cycle" :items="CYCLES" aria-label="How long to pay for" />
         <SettingsActionError :error="requestError" />
-        <UAlert v-if="choice && excess(choice).length" color="warning" variant="subtle" icon="i-lucide-triangle-alert" title="You use more than this plan includes">
+        <UAlert v-if="excess(choice).length" color="warning" variant="subtle" icon="i-lucide-triangle-alert" title="You use more than this plan includes">
           <template #description>
             <p v-for="line in excess(choice)" :key="line">{{ line }}</p>
             <p>Nothing is deleted, but you cannot add more until you are within the limits.</p>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PlanDto } from '#shared/types/api'
 import { BOOKING_PAYMENTS } from '#shared/utils/features'
+import { planPrice, YEAR_FREE_MONTHS } from '#shared/utils/plans'
 
 const { data: plans, error, refresh } = await useFetch<PlanDto[]>('/api/plans', { key: 'plans' })
 const { me } = useMe()
@@ -34,6 +35,7 @@ function included(plan: PlanDto): string[] {
           <span class="text-3xl font-semibold tracking-tight text-highlighted tabular-nums">{{ formatMoney(plan.priceMinor, plan.currency) }}</span>
           <span class="text-sm text-muted">a month</span>
         </p>
+        <p class="mt-1 text-sm text-muted">{{ plan.priceMinor ? `or ${formatMoney(planPrice(plan.priceMinor, 12), plan.currency)} a year` : 'for as long as you like' }}</p>
         <ul class="mt-6 mb-8 space-y-2.5 text-sm text-toned">
           <li v-for="line in included(plan)" :key="line" class="flex gap-2.5">
             <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-primary" /> {{ line }}
@@ -51,7 +53,7 @@ function included(plan: PlanDto): string[] {
       </li>
     </ul>
     <p class="mt-6 max-w-2xl text-sm text-muted">
-      Every account starts on Free. Move up from your dashboard and pay by card or transfer, one month at a time.
+      Every account starts on Free. Move up from your dashboard and pay by card or transfer, for a month or a year. A year comes with {{ YEAR_FREE_MONTHS }} months free.
     </p>
   </div>
 </template>

@@ -36,8 +36,8 @@ export async function settleCharge(ctx: AppContext, charge: VerifiedCharge): Pro
     const paidAt = charge.paidAt ?? new Date()
     await tx.update(checkouts).set({ status: 'paid', paidAt }).where(eq(checkouts.id, checkout.id))
     if (checkout.purpose === 'subscription') {
-      const { businessId, planId, amountMinor, currency, reference } = checkout
-      await activatePlan(tx, { businessId, planId: planId!, amountMinor, currency, reference })
+      const { businessId, planId, months, amountMinor, currency, reference } = checkout
+      await activatePlan(tx, { businessId, planId: planId!, months, amountMinor, currency, reference })
     } else if (checkout.purpose === 'verification') {
       await openVerification(tx, checkout)
     } else {

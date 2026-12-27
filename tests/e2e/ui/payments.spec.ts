@@ -62,6 +62,20 @@ test('an owner pays for a plan and renews it', async ({ page, request }) => {
   expect(invoices).toHaveLength(2)
 })
 
+test('a reminder leads to renewing for a year', async ({ page, request, database }) => {
+  const owner = await createOwner(request)
+  await database.query(`UPDATE subscriptions SET plan_id = 'starter', current_period_end = now() + interval '2 days' WHERE business_id = $1`, [owner.businessId])
+  await actAs(page, request)
+  await visit(page, `/dashboard/billing?business=${owner.slug}&renew=starter`)
+  const dialog = page.getByRole('dialog', { name: 'Renew Starter?' })
+  await dialog.getByRole('tab', { name: /Yearly/ }).click()
+  await dialog.getByRole('button', { name: /Pay .*50,000/ }).click()
+  await payNow(page, 'Starter is active.')
+  const { currentPeriodEnd, invoices } = await body(await request.get(`${owner.base}/subscription`))
+  expect(invoices).toMatchObject([{ amountMinor: 5_000_000 }])
+  expect((Date.parse(currentPeriodEnd) - Date.now()) / 86_400_000).toBeGreaterThan(366)
+})
+
 test('a booking link shared before the business changed its address still books', async ({ page, request }) => {
   const owner = await createOwner(request)
   const slug = unique('renamed')

@@ -44,7 +44,7 @@ export const EMAIL_TEMPLATES = [
   'verify_email', 'reset_password', 'member_invitation',
   'booking_pending', 'booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'booking_reminder',
   'owner_new_booking', 'owner_booking_cancelled', 'owner_booking_rescheduled', 'owner_payment_received', 'owner_payout_changed',
-  'owner_verification', 'operator_verification', 'owner_account_notice'
+  'owner_verification', 'operator_verification', 'owner_account_notice', 'owner_plan_ending'
 ] as const
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number]
 

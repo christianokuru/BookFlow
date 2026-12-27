@@ -19,7 +19,8 @@ const TEMPLATE_LABELS: Record<EmailTemplate, string> = {
   owner_payout_changed: 'Payout account alert',
   owner_verification: 'Verification result',
   operator_verification: 'Verification request',
-  owner_account_notice: 'Message from BookFlow'
+  owner_account_notice: 'Message from BookFlow',
+  owner_plan_ending: 'Your plan is ending'
 }
 const STATUS_META: Record<EmailStatus, { label: string, color: 'neutral' | 'info' | 'success' | 'error' }> = {
   queued: { label: 'Queued', color: 'neutral' },

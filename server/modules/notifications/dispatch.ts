@@ -1,8 +1,10 @@
-import { and, eq, inArray, isNotNull, lt, lte, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, lt, lte, or, sql } from 'drizzle-orm'
 import { bookings, emailNotifications } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
+import { outdatedPlanReminder, type PlanReminderPayload } from '../billing/reminders'
 import { sendEmail, type SendResult } from './resend'
 import type { BookingEmailPayload } from './snapshot'
+import { buildPlanReminderEmail } from './templates/account'
 import { buildBookingEmail } from './templates/booking'
 
 const MAX_ATTEMPTS = 5
@@ -14,11 +16,11 @@ const LEASE = sql`now() + interval '1 minute'`
 type EmailRow = typeof emailNotifications.$inferSelect
 type BookingState = Pick<typeof bookings.$inferSelect, 'status' | 'startsAt'>
 
-/** Account emails are sent inline and only recorded, so the outbox is booking emails. */
+/** Other account emails are sent inline and only recorded, so the outbox is booking emails and plan reminders. */
 const isDue = and(
   inArray(emailNotifications.status, ['queued', 'sending']),
   lte(emailNotifications.nextAttemptAt, sql`now()`),
-  isNotNull(emailNotifications.bookingId)
+  or(isNotNull(emailNotifications.bookingId), eq(emailNotifications.template, 'owner_plan_ending'))
 )
 
 /**
@@ -39,7 +41,7 @@ export async function dispatchEmails(ctx: AppContext, opts: { limit?: number } =
     if (!rows.length) break
     processed += rows.length
     const states = await loadBookingStates(ctx, rows)
-    const results = await Promise.all(rows.map(row => deliver(ctx, row, states.get(row.bookingId!))))
+    const results = await Promise.all(rows.map(row => deliver(ctx, row, row.bookingId ? states.get(row.bookingId) : undefined)))
     for (const result of results) {
       if (result === 'sent') totals.sent++
       else if (result !== 'skipped') totals.failed++
@@ -62,18 +64,19 @@ async function claim({ db }: AppContext, count: number): Promise<EmailRow[]> {
 
 async function loadBookingStates({ db }: AppContext, rows: EmailRow[]): Promise<Map<string, BookingState>> {
   const found = await db.select({ id: bookings.id, status: bookings.status, startsAt: bookings.startsAt })
-    .from(bookings).where(inArray(bookings.id, rows.map(row => row.bookingId!)))
+    .from(bookings).where(inArray(bookings.id, rows.flatMap(row => row.bookingId ?? [])))
   return new Map(found.map(({ id, ...state }) => [id, state]))
 }
 
 async function deliver(ctx: AppContext, row: EmailRow, booking: BookingState | undefined): Promise<SendResult['outcome']> {
   let result: SendResult
-  const outdated = outdatedReason(row, booking)
+  const plan = row.template === 'owner_plan_ending' ? row.payload as unknown as PlanReminderPayload : null
+  const outdated = plan ? await outdatedPlanReminder(ctx.db, row.businessId!, plan) : outdatedReason(row, booking)
   if (outdated) {
     result = { outcome: 'skipped', error: outdated }
   } else {
     try {
-      const message = buildBookingEmail(ctx.env, row)
+      const message = plan ? buildPlanReminderEmail(ctx.env, row.recipient, plan) : buildBookingEmail(ctx.env, row)
       result = await sendEmail(ctx.env, message, { idempotencyKey: row.dedupeKey, notificationId: row.id })
     } catch (error) {
       console.error('[email] Could not render', row.template, row.id, error)

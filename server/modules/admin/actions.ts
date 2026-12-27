@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import type { vendorPlanInput } from '../../../shared/schemas/admin'
 import type { VendorDetailDto } from '../../../shared/types/api'
 import { formatMoney } from '../../../shared/utils/money'
+import { planPrice } from '../../../shared/utils/plans'
 import { businesses, plans, subscriptionInvoices, subscriptions } from '../../db/schema'
 import type { AppContext } from '../../lib/context'
 import { AppError } from '../../lib/errors'
@@ -54,7 +55,7 @@ export async function setPlan(ctx: AppContext, { businessId, operatorId }: Targe
         .where(and(eq(subscriptionInvoices.reference, reference), eq(subscriptionInvoices.status, 'paid')))
       if (used) throw new AppError('CONFLICT', 'That reference has already been used.', { reference: 'Already used' })
     }
-    const amountMinor = reference ? plan!.priceMinor * months : 0
+    const amountMinor = reference ? planPrice(plan!.priceMinor, months) : 0
     const until = await activatePlan(tx, { businessId, planId, months, amountMinor, currency: plan!.currency, reference })
     const terms = reference ? `${formatMoney(amountMinor, plan!.currency)} by transfer, ref ${reference}` : 'free of charge'
     await logAction(tx, { businessId, operatorId, action: 'plan_changed', note: `${plan!.name} for ${months} ${months === 1 ? 'month' : 'months'}, ${terms}` })

@@ -7,8 +7,8 @@ import { notFound } from '../../lib/errors'
 interface PlanPurchase { businessId: string, planId: string, amountMinor: number, currency: string, reference: string | null, months?: number }
 
 /**
- * Starts a paid month, or several, and writes the invoice. A gift (amount 0) has none. Paying again for the same plan adds a month to the
- * end. Changing plan starts now, and time left on the old plan becomes time of equal value on the new.
+ * Starts a paid month, or several, and writes the invoice. A gift (amount 0) has none. Paying again for
+ * the same plan adds the time to the end. Changing plan starts now, and time left on the old plan becomes time of equal value on the new.
  */
 export async function activatePlan(tx: Tx, { businessId, planId, months = 1, ...invoice }: PlanPurchase, now = new Date()): Promise<Date> {
   const [current] = await tx.select().from(subscriptions).where(eq(subscriptions.businessId, businessId)).for('update')

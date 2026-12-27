@@ -27,13 +27,14 @@ Queueing in the booking's own transaction means an email exists if and only if t
 | Verification details sent | | `operator_verification`, to every address in `OPERATOR_EMAILS` |
 | Verification decided | | `owner_verification`, to every owner |
 | Suspended, reinstated or plan changed by the operator | | `owner_account_notice`, to every owner |
+| Paid plan ends in 5 days, ends in a day, has ended | | `owner_plan_ending`, to every owner |
 
 The cancellation reason is only shown to the business. The customer's manage link is derived from `BOOKING_LINK_SECRET` when the email is rendered and never stored. Customer emails for a confirmed booking carry a calendar file.
 
 ## Dispatch
 
 1. Due rows are claimed five at a time with `FOR UPDATE SKIP LOCKED`, so dispatchers running in parallel never pick the same row. A claim is a one-minute lease: if the Worker dies, the row becomes due again.
-2. The booking is checked again. Emails that are no longer true (booking cancelled, moved, already confirmed) are marked `skipped`.
+2. The booking is checked again. Emails that are no longer true (booking cancelled, moved, already confirmed, plan renewed) are marked `skipped`.
 3. The email is sent outside any transaction, with the row's `dedupe_key` as `Idempotency-Key`. Resend remembers keys for 24 hours, so a retry after a lost response is not delivered twice.
 
 | Result | What happens |
@@ -45,7 +46,7 @@ The cancellation reason is only shown to the business. The customer's manage lin
 
 ## Cron
 
-`notifications:dispatch` runs every 5 minutes: look for online payments nobody reported, queue due reminders, dispatch, delete identity photos that were never sent, delete expired `request_limits` rows. Each step runs even if another one fails.
+`notifications:dispatch` runs every 5 minutes: look for online payments nobody reported, queue due booking and plan reminders, dispatch, delete identity photos that were never sent, delete expired `request_limits` rows. Each step runs even if another one fails.
 
 Reminders cover confirmed bookings starting within `reminderHoursBefore` (0 turns them off) that were created at least an hour ago. The key `reminder:<bookingId>:<start>` makes them unique per start time, so a moved booking is reminded again.
 

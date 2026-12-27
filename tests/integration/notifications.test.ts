@@ -3,9 +3,10 @@ import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { eq, sql } from 'drizzle-orm'
 import { createApp, createRouter, toNodeListener } from 'h3'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bookings, customers, emailNotifications, payments, requestLimits } from '../../server/db/schema'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { bookings, businesses, customers, emailNotifications, memberships, payments, requestLimits, subscriptions, user } from '../../server/db/schema'
 import type { AppContext } from '../../server/lib/context'
+import { queuePlanReminders } from '../../server/modules/billing/reminders'
 import { sendAuthEmail, sendInvitationEmail } from '../../server/modules/notifications/auth-email'
 import { runNotificationCycle } from '../../server/modules/notifications/cycle'
 import { dispatchEmails } from '../../server/modules/notifications/dispatch'
@@ -317,6 +318,61 @@ describe('reminders', () => {
   })
 })
 
+describe('plan reminders', () => {
+  const DAY = 24 * HOUR
+  // Reminders look at every business, so none may be left with an end date.
+  afterEach(() => ctx.db.update(subscriptions).set({ planId: 'free', currentPeriodEnd: null }))
+  const paid = async (endsIn: number, more: object = {}) => {
+    const seed = await seedBusiness(ctx.db, { planId: 'starter' })
+    const set = (days: number, values: object = {}) => ctx.db.update(subscriptions)
+      .set({ currentPeriodEnd: new Date(Date.now() + days * DAY), ...values }).where(eq(subscriptions.businessId, seed.businessId))
+    await set(endsIn, more)
+    return { ...seed, set }
+  }
+
+  it('reminds every owner five days before, a day before and at the end, once each', async () => {
+    const shop = await paid(4.9)
+    const [partner] = await ctx.db.insert(user).values({ name: 'Bola', email: `bola-${randomUUID()}@test.local`, emailVerified: true }).returning()
+    const [staff] = await ctx.db.insert(user).values({ name: 'Staff', email: `staff-${randomUUID()}@test.local`, emailVerified: true }).returning()
+    await ctx.db.insert(memberships).values([{ businessId: shop.businessId, userId: partner!.id, role: 'owner' }, { businessId: shop.businessId, userId: staff!.id, role: 'staff' }])
+    expect(await queuePlanReminders(ctx.db)).toBe(2)
+    expect(await queuePlanReminders(ctx.db)).toBe(0)
+    expect(await dispatchEmails(ctx)).toEqual({ sent: 2, failed: 0 })
+    expect(requests.map(({ body }) => String(body.to)).sort()).toEqual([shop.owner.email, partner!.email].sort())
+    const { subject, text } = requests[0]!.body
+    expect(subject).toMatch(/^Your Starter plan ends on .*: Ada Beauty$/)
+    expect(text).toContain('₦5,000 a month, or pay ₦50,000 for a year and get 2 months free')
+    expect(text).toContain('30 bookings a month, 3 services and 1 staff calendar')
+    expect(text).toContain(`/dashboard/billing?business=${shop.business.slug}&renew=starter`)
+
+    for (const [days, expected] of [[0.9, /ends within a day/], [-0.1, /has ended/]] as const) {
+      await shop.set(days)
+      expect(await queuePlanReminders(ctx.db)).toBe(2)
+      await dispatchEmails(ctx)
+      expect(requests.at(-1)!.body.subject).toMatch(expected)
+    }
+  })
+
+  it('leaves everyone else alone', async () => {
+    await seedBusiness(ctx.db)
+    await paid(5.1)
+    await paid(-1.1)
+    await paid(2, { requestedPlanId: 'free', requestedAt: new Date() })
+    const suspended = await paid(2)
+    await ctx.db.update(businesses).set({ suspendedAt: new Date(), suspendedReason: 'Fraud' }).where(eq(businesses.id, suspended.businessId))
+    expect(await queuePlanReminders(ctx.db)).toBe(0)
+  })
+
+  it('is not sent once the plan has been renewed', async () => {
+    const shop = await paid(2)
+    expect(await queuePlanReminders(ctx.db)).toBe(1)
+    await shop.set(32)
+    expect(await dispatchEmails(ctx)).toEqual({ sent: 0, failed: 0 })
+    expect(requests).toHaveLength(0)
+    expect((await emails())[0]).toMatchObject({ status: 'skipped', template: 'owner_plan_ending', businessId: shop.businessId })
+  })
+})
+
 describe('account emails', () => {
   it('retries quickly and stores neither the link nor its token', async () => {
     replies = [{ status: 500 }]
@@ -368,7 +424,7 @@ describe('notification cycle', () => {
     await ctx.db.insert(requestLimits).values([
       { key: `old-${randomUUID()}`, count: 1, resetAt: new Date(0) }, { key: `live-${randomUUID()}`, count: 1, resetAt: new Date(Date.now() + HOUR) }
     ])
-    expect(await runNotificationCycle(ctx)).toEqual({ payments: { checked: 0, paid: 0 }, reminders: 1, emails: { sent: 1, failed: 0 }, photos: 0, cleanup: 1 })
+    expect(await runNotificationCycle(ctx)).toEqual({ payments: { checked: 0, paid: 0 }, reminders: 1, planReminders: 0, emails: { sent: 1, failed: 0 }, photos: 0, cleanup: 1 })
     const kept = (await ctx.db.select().from(requestLimits)).map(row => row.key)
     expect(kept).toContainEqual(expect.stringMatching(/^live-/))
     expect(kept).not.toContainEqual(expect.stringMatching(/^old-/))

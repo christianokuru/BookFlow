@@ -117,7 +117,9 @@ The owner connects a bank account under Settings → Online payments. BookFlow c
 
 Fees per payment are Free ₦200, Starter ₦100, Professional ₦50, Business ₦0. Change them with an `UPDATE` on `plans`; the cap is `MAX_ONLINE_FEE_PERCENT` in `shared/utils/payments.ts`. The interface reads both. A plan payment goes entirely to BookFlow.
 
-A paid plan runs for one month and does not renew by itself. Renewing early adds a month. Changing plan converts the unused time into time of the same value on the new plan.
+A paid plan runs for one month or one year and does not renew by itself. A year costs ten months (`shared/utils/plans.ts`); the browser says how long, the server knows the price. Transfers entered in `/admin` or with `plan:set` get the same yearly price. Renewing early adds the time to the end. Changing plan converts the unused time into time of the same value on the new plan, at monthly list prices.
+
+Owners get an email five days before the end, a day before and once the plan has ended (`modules/billing/reminders.ts`).
 
 ### Switching it on
 

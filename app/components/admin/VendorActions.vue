@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { VendorDetailDto } from '#shared/types/api'
 import { PLAN_IDS, type PlanId } from '#shared/utils/constants'
+import { planPrice, YEAR_PAID_MONTHS } from '#shared/utils/plans'
 import { useAction } from '~/composables/useAction'
 
 const props = defineProps<{ vendor: VendorDetailDto }>()
@@ -9,7 +10,7 @@ const emit = defineEmits<{ updated: [vendor: VendorDetailDto] }>()
 type Dialog = 'suspend' | 'reinstate' | 'plan'
 const { data: plans } = useFetch('/api/plans')
 const planItems = computed(() => PLAN_IDS.map(value => ({ value, label: plans.value?.find(plan => plan.id === value)?.name ?? value })))
-const MONTHS = [1, 2, 3, 6, 12].map(value => ({ value, label: value === 1 ? '1 month' : `${value} months` }))
+const MONTHS = [1, 2, 3, 6, 12].map(value => ({ value, label: value === 1 ? '1 month' : value === 12 ? `1 year, for the price of ${YEAR_PAID_MONTHS} months` : `${value} months` }))
 const PAYMENTS = [{ value: 'gift' as const, label: 'Free of charge' }, { value: 'transfer' as const, label: 'Paid by transfer' }]
 
 const dialog = ref<Dialog | null>(null)
@@ -19,7 +20,7 @@ const reason = ref('')
 const plan = reactive({ planId: 'starter' as PlanId, months: 1, payment: 'gift' as 'gift' | 'transfer', reference: '' })
 const price = computed(() => {
   const chosen = plans.value?.find(({ id }) => id === plan.planId)
-  return chosen ? formatMoney(chosen.priceMinor * plan.months, chosen.currency) : ''
+  return chosen ? formatMoney(planPrice(chosen.priceMinor, plan.months), chosen.currency) : ''
 })
 
 function ask(next: Dialog) {

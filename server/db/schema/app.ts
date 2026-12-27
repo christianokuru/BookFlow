@@ -451,6 +451,8 @@ export const checkouts = pgTable('checkouts', {
   purpose: text('purpose', { enum: ['booking', 'subscription', 'verification'] }).notNull(),
   paymentId: uuid('payment_id'),
   planId: text('plan_id').references(() => plans.id),
+  /** How long the plan runs for. Of no meaning to other purposes. */
+  months: smallint('months').notNull().default(1),
   provider: paymentProviderEnum('provider').notNull(),
   /** Unguessable: whoever returns from the gateway with it is led to what they paid for. */
   reference: text('reference').notNull().unique(),

@@ -20,6 +20,7 @@ export const paymentListQuery = pagination.extend({
   search: z.string().trim().max(100).optional()
 })
 export const changePlanInput = z.object({ planId: z.enum(PLAN_IDS) })
+export const planCheckoutInput = changePlanInput.extend({ months: z.literal([1, 12]).default(1) })
 
 /** The customer says which of the two; the server knows how much that is. */
 export const payBookingInput = z.object({ pay: z.enum(['deposit', 'balance']) })

@@ -231,6 +231,23 @@ describe('paying for a plan', () => {
     expect((await subscription(businessId)).currentPeriodEnd).toEqual(new Date('2026-08-01T00:00:00Z'))
   })
 
+  it('sells a year for the price of ten months, and keeps it apart from a month', async () => {
+    const { businessId } = await seedBusiness(db)
+    const input = { businessId, planId: 'starter' as const, email: 'owner@test.local' }
+    const month = await startPlanCheckout(ctx, input)
+    const year = await startPlanCheckout(ctx, { ...input, months: 12 })
+    expect(year.url).not.toBe(month.url)
+    expect((await startPlanCheckout(ctx, { ...input, months: 12 })).url).toBe(year.url)
+    const reference = referenceOf(year.url)
+    expect(paystack.transactions.get(reference)).toMatchObject({ amount: 5_000_000 })
+    paystack.transactions.get(reference)!.status = 'success'
+    await confirmCheckout(ctx, reference)
+    const days = ((await subscription(businessId)).currentPeriodEnd!.getTime() - Date.now()) / 86_400_000
+    expect(Math.round(days)).toBeGreaterThanOrEqual(365)
+    expect(days).toBeLessThan(367)
+    expect(await invoices(businessId)).toMatchObject([{ planId: 'starter', amountMinor: 5_000_000, reference }])
+  })
+
   it('does not charge for the free plan', async () => {
     await expect(startPlanCheckout(ctx, { businessId: tenant.businessId, planId: 'free', email: 'a@test.local' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
   })

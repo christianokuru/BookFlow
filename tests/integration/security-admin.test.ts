@@ -137,9 +137,12 @@ describe('changing a plan', () => {
     expect((await admin('POST', path, { planId: 'starter', months: 2, payment: 'transfer', reference })).status).toBe(409)
     expect((await overview()).totals.incomeMinor - before).toBe(1_000_000)
 
+    const year = await admin('POST', path, { planId: 'starter', months: 12, payment: 'transfer', reference: `TRF-${randomUUID()}` })
+    expect(year.json.allTime.paidToUsMinor).toBe(1_000_000 + 5_000_000)
+
     expect((await admin('POST', path, { planId: 'free', payment: 'gift' })).json).toMatchObject({ planId: 'free', paidUntil: null })
     expect((await vendor(t.businessId)).history.map((entry: { note: string }) => entry.note)).toEqual([
-      'Moved to Free', expect.stringContaining(`by transfer, ref ${reference}`), 'Starter for 1 month, free of charge'
+      'Moved to Free', expect.stringContaining('Starter for 12 months, ₦50,000 by transfer'), expect.stringContaining(`by transfer, ref ${reference}`), 'Starter for 1 month, free of charge'
     ])
   })
 })

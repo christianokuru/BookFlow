@@ -1,6 +1,9 @@
 import type { AppEnv } from '../../../lib/env'
 import { formatInZone } from '../../../../shared/utils/time'
 import { PLATFORM } from '../../../../shared/utils/constants'
+import { formatMoney } from '../../../../shared/utils/money'
+import { planPrice, YEAR_FREE_MONTHS } from '../../../../shared/utils/plans'
+import type { PlanReminderPayload } from '../../billing/reminders'
 import type { AccountNotice, AuthEmail, InvitationEmail, PayoutChangedEmail, VerificationEmail } from '../auth-email'
 import type { EmailMessage } from '../resend'
 import { greeting, renderEmail, singleLine, type EmailContent } from './layout'
@@ -101,5 +104,28 @@ export function buildAccountNoticeEmail(env: AppEnv, { to, businessName, change 
     notice: change.type === 'suspended' ? `Reason: ${change.reason}` : undefined,
     button: { label: 'Open BookFlow', url: `${env.appUrl}/dashboard` },
     footer: `You receive this because you own ${businessName} on BookFlow.`
+  })
+}
+
+export function buildPlanReminderEmail(env: AppEnv, to: string, { stage, endsAt, ownerName, business, plan, free }: PlanReminderPayload): EmailMessage {
+  const day = formatInZone(endsAt, business.timezone, { weekday: 'long', day: 'numeric', month: 'long' })
+  const limit = (max: number | null, one: string, many: string) => max === null ? `unlimited ${many}` : `${max} ${max === 1 ? one : many}`
+  const limits = `${limit(free.bookings, 'booking', 'bookings')} a month, ${limit(free.services, 'service', 'services')} and ${limit(free.staff, 'staff calendar', 'staff calendars')}`
+  const price = (months: number) => formatMoney(planPrice(plan.priceMinor, months), plan.currency)
+  const hasEnded = stage === 'ended'
+  const subject = hasEnded ? `Your ${plan.name} plan has ended` : `Your ${plan.name} plan ends ${stage === 'tomorrow' ? 'within a day' : `on ${day}`}`
+  const status = hasEnded
+    ? `The ${plan.name} plan of ${business.name} ended on ${day}. You are now on Free: ${limits}.`
+    : `The ${plan.name} plan of ${business.name} ends on ${day}. After that you move to Free: ${limits}.`
+  return compose(env, to, `${subject}: ${business.name}`, {
+    preview: hasEnded ? 'Renew to get your limits back.' : 'Renew now and keep the days you have left.',
+    heading: subject,
+    paragraphs: [
+      greeting(ownerName), status,
+      `Renew for ${price(1)} a month, or pay ${price(12)} for a year and get ${YEAR_FREE_MONTHS} months free.${hasEnded ? '' : ' The days you have left are kept.'}`,
+      'Your bookings, customers and services are kept either way.'
+    ],
+    button: { label: `Renew ${plan.name}`, url: `${env.appUrl}/dashboard/billing?business=${encodeURIComponent(business.slug)}&renew=${plan.id}` },
+    footer: `You receive this because you own ${business.name} on BookFlow. Plans do not renew by themselves.`
   })
 }
